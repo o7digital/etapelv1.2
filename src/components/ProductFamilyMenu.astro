@@ -34,6 +34,9 @@ const groupsFor = (item: ProductFamily) => {
     );
     return {
       ...line,
+      displayName: line.name === 'Tecnología de filtros y aire comprimido'
+        ? 'Tecnología de filtros SATA y filtros para cabinas'
+        : line.name,
       products,
       image: products.find((product) => product.image)?.image || item.image
     };
@@ -76,10 +79,10 @@ const sectionsFor = (item: ProductFamily) => {
             <div class="line-directory">
               {section.groups.map((group) => (
                 <a class="line-card" href={lineHref(group, family)} data-olivia-sata={isSataFinder(group.externalHref)} target={group.externalHref ? '_blank' : undefined} rel={group.externalHref ? 'noopener noreferrer' : undefined}>
-                  <div class="line-image"><img src={group.image} alt={en ? group.nameEn : group.name} loading="lazy" /></div>
+                  <div class="line-image"><img src={group.image} alt={en ? group.nameEn : group.displayName} loading="lazy" /></div>
                   <div class="line-copy">
                     <small>{en ? 'Product line' : 'Línea de producto'}</small>
-                    <h3>{en ? group.nameEn : group.name}</h3>
+                    <h3>{en ? group.nameEn : group.displayName}</h3>
                     {group.sublines.length > 0 && <p class="line-sublines">{group.sublines.map((subline) => en ? subline.nameEn : subline.name).join(' · ')}</p>}
                     <span>
                       {group.externalHref
@@ -130,7 +133,7 @@ const sectionsFor = (item: ProductFamily) => {
                 <div class="family-lines">
                   {groups.map((group) => (
                     <a href={lineHref(group, item)} data-olivia-sata={isSataFinder(group.externalHref)} target={group.externalHref ? '_blank' : undefined} rel={group.externalHref ? 'noopener noreferrer' : undefined}>
-                      {en ? group.nameEn : group.name}
+                      {en ? group.nameEn : group.displayName}
                     </a>
                   ))}
                 </div>
