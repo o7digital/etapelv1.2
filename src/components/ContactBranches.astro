@@ -8,6 +8,8 @@ const branches = [
     description: en ? 'Commercial service, technical advice and project follow-up.' : 'Atención comercial, asesoría técnica y seguimiento de proyectos.',
     address: 'California 167, Parque San Andrés, Coyoacán, 04040, CDMX',
     phones: [{ label: '55 5689 5055', href: 'tel:+525556895055' }],
+    whatsapp: { label: '55 7011 1515', href: 'https://wa.me/525570111515' },
+    hours: [{ days: en ? 'Monday–Friday' : 'Lunes a viernes', time: '09:00–18:00' }],
     maps: 'https://maps.google.com?q=ETAPEL%20S.A.%20DE%20C.V.,%20C.%20California%20167,%20Parque%20San%20Andr%C3%A9s,%20Coyoac%C3%A1n,%2004040%20Ciudad%20de%20M%C3%A9xico,%20CDMX&ftid=0x85d21ce7601f431d:0xadc8ade5592eddf7&hl=es-MX&gl=mx&entry=gps&lucs=,100826475',
   },
   {
@@ -44,6 +46,10 @@ const branches = [
         <dl>
           <dt>{en ? 'Phone' : 'Teléfonos'}</dt>
           <dd>{branch.phones.map(phone => <a class="branch-phone" href={phone.href}>{phone.label}</a>)}</dd>
+          {branch.whatsapp && <>
+            <dt>WhatsApp</dt>
+            <dd><a class="branch-phone" href={branch.whatsapp.href} target="_blank" rel="noopener noreferrer">{branch.whatsapp.label}</a></dd>
+          </>}
           {branch.hours && <>
             <dt>{en ? 'Opening hours' : 'Horarios'}</dt>
             <dd>{branch.hours.map(hours => <div><span>{hours.days}</span>: <span>{hours.time}</span></div>)}</dd>
