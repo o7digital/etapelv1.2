@@ -4,8 +4,11 @@ const { lang = 'es' } = Astro.props;
 const en = lang === 'en';
 const branches = [
   {
-    slug: 'cdmx', name: en ? 'Mexico City' : 'CDMX',
+    slug: 'cdmx', name: 'Etapel CDMX',
     description: en ? 'Commercial service, technical advice and project follow-up.' : 'Atención comercial, asesoría técnica y seguimiento de proyectos.',
+    address: 'California 167, Parque San Andrés, Coyoacán, 04040, CDMX',
+    phones: [{ label: '55 5689 5055', href: 'tel:+525556895055' }],
+    maps: 'https://maps.google.com?q=ETAPEL%20S.A.%20DE%20C.V.,%20C.%20California%20167,%20Parque%20San%20Andr%C3%A9s,%20Coyoac%C3%A1n,%2004040%20Ciudad%20de%20M%C3%A9xico,%20CDMX&ftid=0x85d21ce7601f431d:0xadc8ade5592eddf7&hl=es-MX&gl=mx&entry=gps&lucs=,100826475',
   },
   {
     slug: 'monterrey', name: 'Etapel Monterrey',
@@ -41,8 +44,10 @@ const branches = [
         <dl>
           <dt>{en ? 'Phone' : 'Teléfonos'}</dt>
           <dd>{branch.phones.map(phone => <a class="branch-phone" href={phone.href}>{phone.label}</a>)}</dd>
-          <dt>{en ? 'Opening hours' : 'Horarios'}</dt>
-          <dd>{branch.hours.map(hours => <div><span>{hours.days}</span>: <span>{hours.time}</span></div>)}</dd>
+          {branch.hours && <>
+            <dt>{en ? 'Opening hours' : 'Horarios'}</dt>
+            <dd>{branch.hours.map(hours => <div><span>{hours.days}</span>: <span>{hours.time}</span></div>)}</dd>
+          </>}
         </dl>
       )}
       {branch.maps
