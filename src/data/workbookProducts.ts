@@ -11,6 +11,7 @@ const asset = (name: string) => `/images/products/workbook/${name}.webp`;
 const verified = (name: string) => `/images/products/verified/catalogo-${name}.webp`;
 const specs = (items: [string, string][]) => items.map(([label, value]) => ({ label, value }));
 const document = (label: string, url: string): ProductDownload => ({ label, url: new URL(url).href });
+const josamPdf = (file: string): ProductDownload => ({ label: 'Folleto en español', url: `/documents/josam/${file}` });
 const product = (p: Input): CatalogProduct => ({
   slug: `catalogo-${p.slug}`, name: p.name, brand: p.brand,
   familySlug: 'mecanica', category: p.line, interest: p.line,
@@ -204,9 +205,13 @@ export const workbookProductPatches: Record<string, Partial<CatalogProduct>> = {
   'catalogo-cam-alinger': {
     name: 'JOSAM Cam-Aligner',
     summary: 'Sistema de alineación de ruedas por cámaras para vehículos pesados y múltiples ejes.',
-    downloads: [document('Folleto Cam-Aligner en español', 'https://josam.se/wp-content/uploads/Josam-Cam-aligner-brochure-T-155-5-ES.pdf'), document('Especificaciones técnicas en español', 'https://josam.se/wp-content/uploads/sswa23118a-Cam-Aligner-tech-specs-EU-es.pdf')],
+    downloads: [josamPdf('josam-cam-aligner-es.pdf')],
     sourceUrl: 'https://josam.se/es/producto/cam-aligner/'
   },
+  'catalogo-cam-aligner': { downloads: [josamPdf('josam-cam-aligner-es.pdf')] },
+  'catalogo-frame-press': { downloads: [josamPdf('josam-frame-press-es.pdf')] },
+  'catalogo-inductor-de-calor': { downloads: [josamPdf('josam-induction-heating-es.pdf')] },
+  'catalogo-jh1500': { downloads: [josamPdf('josam-induction-heating-es.pdf')] },
   'catalogo-ez-adas-recalibration-system': {
     name: 'Car-O-Liner EZ-ADAS', brand: 'Car-O-Liner', catalogSubline: 'Car-O-Liner',
     summary: 'Sistema de recalibración ADAS con colocación de objetivos guiada por láser y procedimientos OEM.',
