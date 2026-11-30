@@ -1,7 +1,7 @@
 ---
 import { catalogProducts, productDetailPath } from '../data/products';
 import { productFamilies } from '../data/productLines';
-import { catalogLineTranslation } from '../data/catalogHierarchy';
+import { catalogLineTranslation, catalogLinesForProduct } from '../data/catalogHierarchy';
 import { josamPdfFor } from '../lib/productDocuments.mjs';
 import PdfLink from './PdfLink.astro';
 
@@ -18,11 +18,11 @@ const initialProducts = (familySlug
     ? { ...product, name: 'Technologia de filtros Sata y Filtros para Cabinas' }
     : product);
 const activeFamily = familySlug ? productFamilies.find((family) => family.slug === familySlug) : undefined;
-const interests = Array.from(new Set(initialProducts.map((product) => product.catalogLine || product.interest || product.category)));
+const interests = Array.from(new Set(initialProducts.flatMap(catalogLinesForProduct)));
 const sublines = Array.from(new Set(initialProducts.map((product) => product.catalogSubline).filter(Boolean) as string[]));
 const sublineOptions = sublines.map((name) => ({
   name,
-  lines: Array.from(new Set(initialProducts.filter((product) => product.catalogSubline === name).map((product) => product.catalogLine || '')))
+  lines: Array.from(new Set(initialProducts.filter((product) => product.catalogSubline === name).flatMap(catalogLinesForProduct)))
 }));
 const patterns = Array.from(new Set(initialProducts.map((product) => product.sprayPattern || 'Standard')))
   .filter((value) => !['Standard', 'No aplica'].includes(value))
@@ -153,11 +153,11 @@ const englishSummary = (product: (typeof initialProducts)[number]) =>
         {initialProducts.map((product) => (
           <article
             data-catalog-card
-            data-interest={product.catalogLine || product.interest || product.category}
+            data-interest={catalogLinesForProduct(product).join('||')}
             data-subline={product.catalogSubline || ''}
             data-pattern={product.sprayPattern || 'Standard'}
             data-nozzle={product.nozzleTechnology || product.technology}
-            data-search={`${product.name} ${product.brand} ${product.category} ${product.catalogSection || ''} ${product.catalogLine || ''} ${product.catalogSubline || ''} ${product.technology} ${product.application} ${product.summary}`.toLowerCase()}
+            data-search={`${product.name} ${product.brand} ${product.category} ${product.catalogSection || ''} ${catalogLinesForProduct(product).join(' ')} ${product.catalogSubline || ''} ${product.technology} ${product.application} ${product.summary}`.toLowerCase()}
             class:list={['product-card', { 'has-pdf': Boolean(josamPdfFor(product)) }]}
           >
             <a class="product-detail-link" href={en ? `/en/product-lines/products/${product.slug}` : productDetailPath(product)}>
@@ -216,7 +216,7 @@ const englishSummary = (product: (typeof initialProducts)[number]) =>
 
       cards.forEach((card) => {
         const matches =
-          (!selectedInterest || card.dataset.interest === selectedInterest) &&
+          (!selectedInterest || card.dataset.interest.split('||').includes(selectedInterest)) &&
           (!sublineSelect?.value || card.dataset.subline === sublineSelect.value) &&
           (!patternSelect?.value || card.dataset.pattern === patternSelect.value) &&
           (!nozzleSelect?.value || card.dataset.nozzle === nozzleSelect.value) &&

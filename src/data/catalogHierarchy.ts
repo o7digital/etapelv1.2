@@ -191,6 +191,17 @@ export const catalogPlacementFor = (product: CatalogProduct) => {
   };
 };
 
+// These linked GYS references also belong in Etapel's Cargadores selection.
+const additionalProductLines: Record<string, string[]> = {
+  'catalogo-startium-480e-12-24-v': ['Cargadores'],
+  'catalogo-comprobador-de-baterias-pbt-924-compatible-start-stop': ['Cargadores'],
+};
+
+export const catalogLinesForProduct = (product: CatalogProduct) => Array.from(new Set([
+  product.catalogLine || product.interest || product.category,
+  ...(additionalProductLines[product.slug] || []),
+]));
+
 const workbookLineOrder: Record<string, string[]> = {
   'pintura-y-aplicacion': ['Pistolas para pintar', 'Buscador de refacciones SATA', 'Accesorios pistolas', 'Cabinas de pintura', 'Zonas de preparación', 'Protección respiratoria', 'Tecnología de filtros y aire comprimido', 'Lámparas infrarrojas'],
   'preparacion-y-acabado': ['Sistemas de lijado', 'Sistema de pulido'],

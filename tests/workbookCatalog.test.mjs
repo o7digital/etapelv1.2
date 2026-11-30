@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { localCatalogProducts } from '../src/data/products.ts';
-import { catalogLinesForFamily } from '../src/data/catalogHierarchy.ts';
+import { catalogLinesForFamily, catalogLinesForProduct } from '../src/data/catalogHierarchy.ts';
 import { validateRecord } from '../cms/model.mjs';
 import { workbookAdditionalProducts, workbookProductPatches } from '../src/data/workbookProducts.ts';
 
@@ -34,6 +34,19 @@ test('starter navigation leads to products and ADAS uses the workbook brand', ()
   const adas = localCatalogProducts.find(p => p.slug === 'catalogo-ez-adas-recalibration-system');
   assert.equal(adas.brand, 'Car-O-Liner');
   assert.ok(adas.downloads.some(d => typeof d === 'object' && d.url.includes('36537-EZ-ADAS')));
+});
+
+test('linked GYS battery products also appear under Cargadores with a single product record each', () => {
+  const batteryProducts = localCatalogProducts.filter(p => p.familySlug === 'cargadores-y-arrancadores-de-baterias');
+  const chargers = batteryProducts.filter(p => catalogLinesForProduct(p).includes('Cargadores'));
+  assert.equal(chargers.length, 3);
+  for (const [reference, primaryLine] of [['026483', 'Arrancadores'], ['088306', 'Probadores de baterías']]) {
+    const matches = batteryProducts.filter(p => p.specs.some(s => s.value === reference));
+    assert.equal(matches.length, 1, reference);
+    assert.equal(matches[0].catalogLine, primaryLine);
+    assert.deepEqual(catalogLinesForProduct(matches[0]), [primaryLine, 'Cargadores']);
+    assert.ok(chargers.includes(matches[0]));
+  }
 });
 
 test('GYS 057449 is the third body-straightening accessory with its own model and manufacturer documentation', () => {
