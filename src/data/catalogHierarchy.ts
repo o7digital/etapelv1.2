@@ -72,16 +72,14 @@ export const catalogHierarchy: CatalogLineDefinition[] = [
 const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().replace(/\s+/g, ' ').toLowerCase();
 const definitionByName = new Map(catalogHierarchy.map((line) => [normalize(line.name), line]));
 
-/** La columna B del Excel es la familia. Algunas filas históricas tenían una
- * etiqueta interna distinta (Baterías / Aire comprimido), pero pertenecen a
- * una misma familia de la columna B. */
+/** Resolve the workbook sections to the current public product families. */
 const familySlugForSection = (section: string) => ({
   [normalize('Pintura y Aplicación')]: 'pintura-y-aplicacion',
   [normalize('Preparación y acabado')]: 'preparacion-y-acabado',
   [normalize('Enderezado de carrocería')]: 'enderezado-de-carroceria',
   [normalize('Desabollo de carrocería')]: 'desabollado-de-carroceria',
   [normalize('Baterías')]: 'cargadores-y-arrancadores-de-baterias',
-  [normalize('Aire comprimido')]: 'cargadores-y-arrancadores-de-baterias',
+  [normalize('Aire comprimido')]: 'compresores-y-linea-de-aire-comprimido',
   [normalize('Pintura')]: 'pintura',
   [normalize('Mecánica')]: 'mecanica',
   [normalize('Consumibles de pintura')]: 'consumibles-de-pintura',
@@ -207,7 +205,8 @@ const workbookLineOrder: Record<string, string[]> = {
   'preparacion-y-acabado': ['Sistemas de lijado', 'Sistema de pulido'],
   'enderezado-de-carroceria': ['Bancos de enderezado autos y SUV', 'Equipos de medición', 'Accesorios Car-O-Liner', 'Alineación y enderezado de vehículos pesados'],
   'desabollado-de-carroceria': ['Desabollo de carrocería auto y SUV', 'Desabollo de carrocería de vehículos pesados', 'Reparación de plásticos'],
-  'cargadores-y-arrancadores-de-baterias': ['Cargadores', 'Arrancadores', 'Probadores de baterías', 'Líneas de aire comprimido', 'Compresores Denair'],
+  'cargadores-y-arrancadores-de-baterias': ['Cargadores', 'Arrancadores', 'Probadores de baterías'],
+  'compresores-y-linea-de-aire-comprimido': ['Líneas de aire comprimido', 'Compresores Denair'],
   pintura: ['PPG automotriz', 'PPG industrial', 'Lámparas de igualación', 'Pintura en polvo'],
   mecanica: ['Rampas y elevadores EAE', 'Escáner', 'Alineadoras', 'Desmontadoras', 'Balanceadoras', 'Aire acondicionado', 'ADAS'],
   'consumibles-de-pintura': ['Lijas', 'Enmascarado', 'Pulimento', 'Seguridad personal', 'Otros'],

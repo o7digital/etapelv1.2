@@ -4,6 +4,7 @@ import { localCatalogProducts } from '../src/data/products.ts';
 import { catalogLinesForFamily, catalogLinesForProduct } from '../src/data/catalogHierarchy.ts';
 import { validateRecord } from '../cms/model.mjs';
 import { workbookAdditionalProducts, workbookProductPatches } from '../src/data/workbookProducts.ts';
+import { localProductFamilies } from '../src/data/productLines.ts';
 
 test('red workbook references have individual product pages in their intended families', () => {
   const rows = [
@@ -47,6 +48,20 @@ test('linked GYS battery products also appear under Cargadores with a single pro
     assert.deepEqual(catalogLinesForProduct(matches[0]), [primaryLine, 'Cargadores']);
     assert.ok(chargers.includes(matches[0]));
   }
+});
+
+test('compressed-air products have their own family and keep their existing product URLs', () => {
+  const slug = 'compresores-y-linea-de-aire-comprimido';
+  const family = localProductFamilies.find(f => f.slug === slug);
+  assert.ok(family);
+  assert.deepEqual(catalogLinesForFamily(slug).map(l => l.name), ['Líneas de aire comprimido', 'Compresores Denair']);
+  assert.deepEqual(localCatalogProducts.filter(p => p.familySlug === slug).map(p => p.slug).sort(), [
+    'catalogo-compresor-de-tornillo-denair-con-secador-integrado',
+    'catalogo-redes-aire-comprimido',
+  ]);
+  assert.ok(localCatalogProducts.filter(p => p.familySlug === 'cargadores-y-arrancadores-de-baterias').every(p => p.catalogSection === 'Baterías'));
+  assert.deepEqual(catalogLinesForFamily('cargadores-y-arrancadores-de-baterias').map(l => l.name), ['Cargadores', 'Arrancadores', 'Probadores de baterías']);
+  assert.doesNotThrow(() => validateRecord('etapel_families', { payload: family, status: 'published', sort: 0 }, null));
 });
 
 test('GYS 057449 is the third body-straightening accessory with its own model and manufacturer documentation', () => {
