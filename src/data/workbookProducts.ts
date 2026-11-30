@@ -54,6 +54,17 @@ const eae = (slug: string, name: string, summary: string, summaryEn: string, pro
 });
 
 export const workbookAdditionalProducts: CatalogProduct[] = [
+  product({
+    slug: 'gys-057449', name: 'GYS 10T PRO', brand: 'GYS',
+    line: 'Accesorios Car-O-Liner', section: 'Enderezado de carrocería', subline: 'GYS 10T PRO',
+    summary: 'Cofre hidráulico profesional de 10 t para enderezado de estructura y carrocería, con bomba manual, extensiones y maleta con ruedas.',
+    summaryEn: 'Professional 10 t hydraulic cylinder kit for chassis and body straightening, with a hand pump, extensions and wheeled storage case.',
+    description: 'Cofre de cilindro hidráulico GYS 10T PRO para trabajos de enderezado de estructura y carrocería. Incluye bomba manual, cilindro, manguera, extensiones y apoyos en una maleta con ruedas. La capacidad de trabajo depende del montaje y de los accesorios utilizados; consulta el manual del fabricante.',
+    descriptionEn: 'GYS 10T PRO hydraulic cylinder kit for chassis and body straightening. Includes a hand pump, ram, hose, extensions and attachments in a wheeled storage case. Working capacity depends on the setup and attachments used; consult the manufacturer’s manual.',
+    image: asset('gys-057449'), sourceUrl: 'https://planet.gys.fr/prod-057449-/_/_/es?lang=es',
+    specs: [['Referencia', '057449'], ['Capacidad nominal del cilindro', '10 t'], ['Carrera del cilindro', '135 mm'], ['Altura mínima del cilindro', '358 mm'], ['Presión de trabajo de la bomba', '62 MPa'], ['Capacidad de aceite de la bomba', '0.5 L'], ['Capacidad del separador', '0.5 t']],
+    downloads: [document('Manual de operación', 'https://planet.gys.fr/extranet/fr/document/manual/057449/uk')]
+  }),
   scangrip('scangrip-sunmatch-4', 'SUNMATCH 4', '03.5657',
     'Lámpara de mano recargable para igualación de color, con 500 lúmenes y barrido CCT SCAN.',
     'Rechargeable 500-lumen handheld colour-matching light with CCT SCAN.',

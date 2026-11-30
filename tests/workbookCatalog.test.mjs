@@ -36,6 +36,18 @@ test('starter navigation leads to products and ADAS uses the workbook brand', ()
   assert.ok(adas.downloads.some(d => typeof d === 'object' && d.url.includes('36537-EZ-ADAS')));
 });
 
+test('GYS 057449 is the third body-straightening accessory with its own model and manufacturer documentation', () => {
+  const accessories = localCatalogProducts.filter(p => p.familySlug === 'enderezado-de-carroceria' && p.catalogLine === 'Accesorios Car-O-Liner');
+  assert.equal(accessories.length, 3);
+  const product = accessories.find(p => p.slug === 'catalogo-gys-057449');
+  assert.equal(product?.brand, 'GYS');
+  assert.equal(product.catalogSubline, 'GYS 10T PRO');
+  assert.ok(product.specs.some(s => s.label === 'Referencia' && s.value === '057449'));
+  assert.ok(product.downloads.some(d => typeof d === 'object' && d.url === 'https://planet.gys.fr/extranet/fr/document/manual/057449/uk'));
+  const line = catalogLinesForFamily('enderezado-de-carroceria').find(l => l.name === product.catalogLine);
+  assert.ok(line.sublines.some(s => s.name === product.catalogSubline));
+});
+
 test('booth filters include ceiling media without supplier branding and CMS records remain valid', () => {
   const filters = localCatalogProducts.filter(p => p.catalogSubline === 'Filtros para cabina');
   assert.equal(filters.length, 4);
