@@ -12,9 +12,12 @@ const desktopImages = [
   ['/slider/desktop/car-o-liner-benchrack.webp', '50% 45%'],
 ];
 const mobileImages = [
-  '/slider/mobile/sata-equipo-taller.webp',
-  '/slider/mobile/sata-inspeccion-carroceria.webp',
-  '/slider/mobile/sata-especialista-pintura.webp',
+  ['/slider/mobile/usi-cabina-elevador.webp', '50% 50%'],
+  ['/slider/mobile/pintura-cabina.webp', '50% 60%'],
+  ['/slider/mobile/pulido-rupes.webp', '50% 32%'],
+  ['/slider/mobile/enmascarado-carroceria.webp', '50% 68%'],
+  ['/slider/mobile/lijado-preparacion.webp', '50% 22%'],
+  ['/slider/mobile/sata-preparacion-pintura.webp', '50% 55%'],
 ];
 // Hidden desktop slides use a tiny local fallback on mobile to avoid downloading them.
 const emptyImage = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
@@ -22,10 +25,10 @@ const emptyImage = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALA
 
 <div class="hero-slider" aria-hidden="true">
   {desktopImages.map(([desktop, position], index) => (
-    <picture style={`--desktop-position:${position}`} class:list={['hero-slide', {
+    <picture style={`--desktop-position:${position};--mobile-position:${mobileImages[index]?.[1] || 'center'}`} class:list={['hero-slide', {
       'desktop-only': index >= mobileImages.length,
     }]}>
-      <source media={mobileMedia} srcset={mobileImages[index] || emptyImage} />
+      <source media={mobileMedia} srcset={mobileImages[index]?.[0] || emptyImage} />
       <img src={desktop} alt="" fetchpriority={index === 0 ? 'high' : 'auto'} />
     </picture>
   ))}
@@ -59,16 +62,11 @@ const emptyImage = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALA
   @media (max-width:767px), (max-width:1024px) and (hover:none) and (pointer:coarse){
     .hero-slider{position:relative;inset:auto;width:100%;aspect-ratio:4/3;max-height:420px;overflow:hidden}
     .hero-slider:after{background:linear-gradient(180deg,transparent 75%,rgba(7,11,47,.15))}
-    .hero-slide{animation-name:heroFadeMobile;animation-duration:18s;transform:none}
+    .hero-slide{animation-name:heroFadeMobile;animation-duration:36s;transform:none}
     .hero-slide.desktop-only{display:none;animation:none}
-    .hero-slide:nth-child(1) img{object-position:50% 90%}
-    .hero-slide:nth-child(2) img{object-position:50% 12%}
-    .hero-slide:nth-child(3) img{object-position:50% 12%}
+    .hero-slide img{object-position:var(--mobile-position,center)}
   }
-  @media (min-width:600px) and (max-width:1024px) and (hover:none) and (pointer:coarse){
-    .hero-slide:nth-child(1) img{object-position:50% 65%}
-  }
-  @keyframes heroFadeMobile{0%{opacity:0}5.3333%{opacity:1}33.3333%{opacity:1}38.6667%{opacity:0}100%{opacity:0}}
+  @keyframes heroFadeMobile{0%{opacity:0}2.6667%{opacity:1}16.6667%{opacity:1}19.3333%{opacity:0}100%{opacity:0}}
 </style>
 
 <style is:global>
