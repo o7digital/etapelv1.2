@@ -8,6 +8,7 @@ import CedetecGallery from '../../components/CedetecGallery.astro';
 import ProductCatalog from '../../components/ProductCatalog.astro';
 import ProductFamilyMenu from '../../components/ProductFamilyMenu.astro';
 import BrandMarquee from '../../components/BrandMarquee.astro';
+import ContactBranches from '../../components/ContactBranches.astro';
 import { productFamilies } from '../../data/productLines';
 
 export function getStaticPaths() {
@@ -212,9 +213,9 @@ const isProductLines = page === 'product-lines';
     </div>}
     {isProductLines && <><ProductFamilyMenu lang="en" /><ProductCatalog lang="en" /></>}
     {isContact && <section class="contact-details"><div class="container">
+      <ContactBranches lang="en" />
       <div class="contact-main">
         <div>
-          <div class="office-grid"><article>Monterrey</article><article>Mexico City</article><article>Veracruz</article></div>
           <div class="contact-data"><h2>Contact details</h2><div class="contact-links"><div><small>Email</small><a href="mailto:ventas@etapel.com.mx">ventas@etapel.com.mx</a></div><div><small>Phone</small><a href="tel:+525556895055">55 5689 5055</a></div></div><a class="btn orange" href="https://wa.link/oowyzu">Contact us</a></div>
         </div>
         <div class="map-card"><img src="/images/mapa-etapel.webp" alt="Etapel offices in Mexico" loading="lazy" /></div>
