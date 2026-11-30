@@ -7,6 +7,8 @@ import CabinFilterQuote from '../../../components/CabinFilterQuote.astro';
 import { catalogProducts, productDetailPath, type CatalogProduct } from '../../../data/products';
 import { productFamilies } from '../../../data/productLines';
 import type { ProductDownload } from '../../../data/productTypes';
+import { josamPdfFor } from '../../../lib/productDocuments.mjs';
+import PdfLink from '../../../components/PdfLink.astro';
 
 export function getStaticPaths() {
   return catalogProducts.map((product) => ({ params: { slug: product.slug }, props: { product } }));
@@ -89,6 +91,13 @@ const relatedProducts = catalogProducts
   .sort((a, b) => Number(b.catalogLine === product.catalogLine) - Number(a.catalogLine === product.catalogLine))
   .slice(0, isOverview ? 12 : 4);
 const productDownloads = product.downloads || ['Ficha técnica', 'Manual de operación'];
+const josamPdf = josamPdfFor(product);
+const detailTabs = [
+  { panel: 'panel-0', label: en ? 'Description' : 'Descripción' },
+  { panel: 'panel-1', label: en ? 'Technical data' : 'Datos técnicos' },
+  ...(!josamPdf ? [{ panel: 'panel-2', label: en ? 'Downloads' : 'Descargas' }] : []),
+  { panel: 'panel-3', label: en ? 'Spare parts' : 'Piezas de recambio' },
+];
 const keywordProduct = { name: product.name, brand: product.brand, familySlug: product.familySlug, catalogLine: product.catalogLine, catalogSubline: product.catalogSubline };
 const getDownloadLabel = (download: string | ProductDownload) => typeof download === 'string' ? download : download.label;
 const getDownloadHref = (download: string | ProductDownload) => typeof download === 'string' ? '/contacto' : download.url;
@@ -125,6 +134,7 @@ const structuredData = [{
           <div class="hero-actions">
             <a class="btn orange" href={isBoothFilter ? '#cotizar-filtros' : en ? '/en/contact#contact-form' : '/contacto#formulario-contacto'}>{isBoothFilter ? (en ? 'Request a quote' : 'Cotizar filtros') : en ? 'Ask now' : 'Pregunte ahora'}</a>
             {family && <a class="btn outline" href={en ? '/en/product-lines#product-catalog' : `${family.href}#catalogo-productos`}>{en ? 'Back to catalog' : 'Volver al catálogo'}</a>}
+            {josamPdf && <PdfLink href={josamPdf.url} productName={product.name} />}
           </div>
         </div>
         <div class="hero-panel"><img src={product.image} alt={product.name} /></div>
@@ -177,8 +187,8 @@ const structuredData = [{
         </div>
 
         <div class="tabs" role="tablist">
-          {(en ? ['Description', 'Technical data', 'Downloads', 'Spare parts'] : ['Descripción', 'Datos técnicos', 'Descargas', 'Piezas de recambio']).map((tab, index) => (
-            <button type="button" data-detail-tab data-panel={`panel-${index}`} class={`tab ${index === 0 ? 'active' : ''}`}>{tab}</button>
+          {detailTabs.map((tab, index) => (
+            <button type="button" data-detail-tab data-panel={tab.panel} class={`tab ${index === 0 ? 'active' : ''}`}>{tab.label}</button>
           ))}
         </div>
 
@@ -207,7 +217,7 @@ const structuredData = [{
           </dl>
         </div>
 
-        <div class="hidden" data-detail-panel id="panel-2">
+        {!josamPdf && <div class="hidden" data-detail-panel id="panel-2">
           <div class="catalog-grid" style="margin-top:24px">
             {productDownloads.map((download) => (
               <a class="detail-panel" style="padding:22px;font-weight:900;color:var(--navy)" href={getDownloadHref(download)} target={isLinkedDownload(download) ? '_blank' : undefined} rel={isLinkedDownload(download) ? 'noopener noreferrer' : undefined}>
@@ -215,7 +225,7 @@ const structuredData = [{
               </a>
             ))}
           </div>
-        </div>
+        </div>}
 
         <div class="hidden" data-detail-panel id="panel-3">
           <div class="catalog-grid" style="margin-top:24px">
