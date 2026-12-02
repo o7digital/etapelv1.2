@@ -32,6 +32,8 @@ export interface CatalogProduct {
   catalogLine?: string;
   catalogSubline?: string;
   catalogOrder?: number;
+  catalogVisible?: boolean;
+  catalogParentSlug?: string;
   category: string;
   technology: string;
   sprayPattern?: string;

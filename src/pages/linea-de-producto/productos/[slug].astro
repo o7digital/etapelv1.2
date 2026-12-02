@@ -9,6 +9,8 @@ import { productFamilies } from '../../../data/productLines';
 import type { ProductDownload } from '../../../data/productTypes';
 import { josamPdfFor } from '../../../lib/productDocuments.mjs';
 import PdfLink from '../../../components/PdfLink.astro';
+import RelatedProducts from '../../../components/RelatedProducts.astro';
+import { isUsiBoothOverview, relatedCatalogProducts } from '../../../lib/catalogPresentation.mjs';
 
 export function getStaticPaths() {
   return catalogProducts.map((product) => ({ params: { slug: product.slug }, props: { product } }));
@@ -83,13 +85,8 @@ const displaySpecs = en
 const family = productFamilies.find((item) => item.slug === product.familySlug);
 const familyTitle = en ? productArea.replace(/^./, (letter) => letter.toUpperCase()) : family?.shortTitle;
 const isBoothFilter = product.catalogSubline === 'Filtros para cabina';
-const isOverview = ['catalogo-scanner', 'catalogo-rampas-y-elevadores-eae'].includes(product.slug);
-const relatedProducts = catalogProducts
-  .filter((item) => item.slug !== product.slug && (isOverview
-    ? item.catalogLine === product.catalogLine
-    : item.familySlug === product.familySlug))
-  .sort((a, b) => Number(b.catalogLine === product.catalogLine) - Number(a.catalogLine === product.catalogLine))
-  .slice(0, isOverview ? 12 : 4);
+const usiOverview = isUsiBoothOverview(product);
+const relatedProducts = relatedCatalogProducts(product, catalogProducts);
 const productDownloads = product.downloads || ['Ficha técnica', 'Manual de operación'];
 const josamPdf = josamPdfFor(product);
 const detailTabs = [
@@ -132,7 +129,7 @@ const structuredData = [{
           <h1>{product.name}</h1>
           <p>{displaySummary}</p>
           <div class="hero-actions">
-            <a class="btn orange" href={isBoothFilter ? '#cotizar-filtros' : en ? '/en/contact#contact-form' : '/contacto#formulario-contacto'}>{isBoothFilter ? (en ? 'Request a quote' : 'Cotizar filtros') : en ? 'Ask now' : 'Pregunte ahora'}</a>
+            <a class="btn orange" href={usiOverview ? '#modelos-usi' : isBoothFilter ? '#cotizar-filtros' : en ? '/en/contact#contact-form' : '/contacto#formulario-contacto'}>{usiOverview ? (en ? 'View products' : 'Ver productos') : isBoothFilter ? (en ? 'Request a quote' : 'Cotizar filtros') : en ? 'Ask now' : 'Pregunte ahora'}</a>
             {family && <a class="btn outline" href={en ? '/en/product-lines#product-catalog' : `${family.href}#catalogo-productos`}>{en ? 'Back to catalog' : 'Volver al catálogo'}</a>}
             {josamPdf && <PdfLink href={josamPdf.url} productName={product.name} />}
           </div>
@@ -140,6 +137,8 @@ const structuredData = [{
         <div class="hero-panel"><img src={product.image} alt={product.name} /></div>
       </div>
     </section>
+
+    {usiOverview && relatedProducts.length > 0 && <RelatedProducts products={relatedProducts} lang={lang} overview={product} />}
 
     <section>
       <div class="container">
@@ -239,28 +238,8 @@ const structuredData = [{
 
     {isBoothFilter && <CabinFilterQuote productName={product.name} lang={lang} />}
 
-    {relatedProducts.length > 0 && (
-      <section class="related">
-        <div class="container">
-          <div class="section-head">
-            <div>
-              <div class="label">{en ? 'You may also be interested in' : 'También puede interesarte'}</div>
-              <h2>{en ? 'Related products' : 'Productos relacionados'}</h2>
-            </div>
-          </div>
-          <div class="catalog-grid">
-            {relatedProducts.map((item) => (
-              <article class="product-card">
-                <a href={en ? `/en/product-lines/products/${item.slug}` : productDetailPath(item)}>
-                  <div class="product-image"><img src={item.image} alt={item.name} loading="lazy" /></div>
-                  <div class="product-body"><small>{en ? (familyNameEn[item.familySlug] || 'Automotive workshop') : (item.interest || item.category)}</small><h3>{item.name}</h3><span class="arrow">→</span></div>
-                </a>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-    )}
+    {!usiOverview && relatedProducts.length > 0 && <RelatedProducts products={relatedProducts} lang={lang} />}
+
   </main>
 </SiteLayout>
 
