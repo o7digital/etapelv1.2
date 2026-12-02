@@ -2,12 +2,13 @@
 // Supply OPENAI_API_KEY in the environment (never in arguments or tracked files).
 import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
 import { extractCopy } from './localize.mjs';
-import { addedLocales } from '../src/lib/languageRoutes.mjs';
+import { locales, pathLocale } from '../src/lib/languageRoutes.mjs';
 
-const names = { de: 'German', it: 'Italian', fr: 'French', pt: 'Brazilian Portuguese' };
+const addedLocales = locales.filter(locale => locale.code !== 'es');
+const names = { en: 'English', de: 'German', it: 'Italian', fr: 'French', pt: 'Brazilian Portuguese' };
 const sitemap = await readFile('dist/sitemap.xml', 'utf8');
-const paths = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => new URL(match[1]).pathname).filter(path => path === '/en' || path.startsWith('/en/'));
-if (!paths.length) throw new Error('Build the English source pages first.');
+const paths = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => new URL(match[1]).pathname).filter(path => pathLocale(path) === 'es');
+if (!paths.length) throw new Error('Build the published Spanish source pages first.');
 const sources = new Map();
 for (const path of paths) for (const value of extractCopy(await readFile(`dist${path}/index.html`, 'utf8'))) if (!sources.has(value)) sources.set(value, path);
 await mkdir('.cms', { recursive: true });
