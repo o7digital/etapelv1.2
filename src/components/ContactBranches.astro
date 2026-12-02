@@ -1,0 +1,79 @@
+---
+interface Props { lang?: 'es' | 'en' }
+const { lang = 'es' } = Astro.props;
+const en = lang === 'en';
+const branches = [
+  {
+    slug: 'cdmx', name: 'Etapel CDMX',
+    description: en ? 'Commercial service, technical advice and project follow-up.' : 'Atención comercial, asesoría técnica y seguimiento de proyectos.',
+    address: 'California 167, Parque San Andrés, Coyoacán, 04040, CDMX',
+    phones: [{ label: '55 5689 5055', href: 'tel:+525556895055' }],
+    whatsapp: { label: '55 7011 1515', href: 'https://wa.me/525570111515' },
+    hours: [{ days: en ? 'Monday–Friday' : 'Lunes a viernes', time: '09:00–18:00' }],
+    maps: 'https://maps.google.com?q=ETAPEL%20S.A.%20DE%20C.V.,%20C.%20California%20167,%20Parque%20San%20Andr%C3%A9s,%20Coyoac%C3%A1n,%2004040%20Ciudad%20de%20M%C3%A9xico,%20CDMX&ftid=0x85d21ce7601f431d:0xadc8ade5592eddf7&hl=es-MX&gl=mx&entry=gps&lucs=,100826475',
+  },
+  {
+    slug: 'monterrey', name: 'Etapel Monterrey',
+    address: '16 de Septiembre 4524, Burócratas del Estado, 64380 Monterrey, N.L.',
+    phones: [
+      { label: '81 8343 7504', href: 'tel:+528183437504' },
+      { label: '81 8342 3281', href: 'tel:+528183423281' },
+    ],
+    hours: [{ days: en ? 'Monday–Friday' : 'Lunes a viernes', time: '08:00–18:00' }],
+    maps: 'https://maps.app.goo.gl/8xvAjSjKd71geDk58',
+  },
+  {
+    slug: 'veracruz', name: 'Etapel Veracruz',
+    address: 'Paseo Ejército Mexicano Pte. 1007 Int. 6, El Jobo, 91965 Veracruz, Ver.',
+    phones: [{ label: '229 1308 768', href: 'tel:+522291308768' }],
+    hours: [
+      { days: en ? 'Monday–Friday' : 'Lunes a viernes', time: '08:30–18:30' },
+      { days: en ? 'Saturday' : 'Sábados', time: '09:00–14:00' },
+    ],
+    maps: 'https://maps.app.goo.gl/cv7sqMzHhM6qMDKE9',
+  },
+];
+---
+
+<div class="branch-directory" id={en ? 'branches' : undefined} data-branch-directory>
+  {branches.map((branch, index) => (
+    <article class="branch-card" data-branch={branch.slug}>
+      <span class="branch-index">{String(index + 1).padStart(2, '0')}</span>
+      <h3>{branch.name}</h3>
+      {branch.description && <p>{branch.description}</p>}
+      {branch.address && <address>{branch.address}</address>}
+      {branch.phones && (
+        <dl>
+          <dt>{en ? 'Phone' : 'Teléfonos'}</dt>
+          <dd>{branch.phones.map(phone => <a class="branch-phone" href={phone.href}>{phone.label}</a>)}</dd>
+          {branch.whatsapp && <>
+            <dt>WhatsApp</dt>
+            <dd><a class="branch-phone" href={branch.whatsapp.href} target="_blank" rel="noopener noreferrer">{branch.whatsapp.label}</a></dd>
+          </>}
+          {branch.hours && <>
+            <dt>{en ? 'Opening hours' : 'Horarios'}</dt>
+            <dd>{branch.hours.map(hours => <div><span>{hours.days}</span>: <span>{hours.time}</span></div>)}</dd>
+          </>}
+        </dl>
+      )}
+      {branch.maps
+        ? <a class="branch-action" href={branch.maps} target="_blank" rel="noopener noreferrer">{en ? 'View on Google Maps' : 'Ver en Google Maps'}</a>
+        : <a class="branch-action" href={en ? '#contact-form' : '#formulario-contacto'}>{en ? 'Contact branch' : 'Contactar sucursal →'}</a>}
+    </article>
+  ))}
+</div>
+
+<style>
+  .branch-directory{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-bottom:28px}
+  .branch-card{display:flex;flex-direction:column;min-width:0;padding:28px;background:#fff;border:1px solid var(--line);box-shadow:var(--shadow-soft)}
+  .branch-index{display:grid;place-items:center;width:44px;height:44px;background:var(--navy);color:#fff;font-weight:950;margin-bottom:18px}
+  .branch-card h3{font-size:26px;line-height:1.15;color:var(--navy);margin:0 0 14px}
+  .branch-card p,.branch-card address,.branch-card dd{font-size:16px;color:#647083;line-height:1.6}
+  .branch-card p{margin:0 0 18px}.branch-card address{font-style:normal;overflow-wrap:anywhere}
+  .branch-card dl{margin:20px 0}.branch-card dt{font-weight:850;color:var(--navy);margin-bottom:6px}.branch-card dd{margin:0 0 16px}.branch-card dd:last-child{margin-bottom:0}
+  .branch-phone{display:block;width:fit-content;color:var(--orange-dark);font-weight:850;white-space:nowrap}
+  .branch-action{display:block;margin-top:auto;padding-top:12px;color:var(--orange-dark);font-weight:900;line-height:1.5}
+  .branch-phone:hover,.branch-action:hover{text-decoration:underline}.branch-phone:focus-visible,.branch-action:focus-visible{outline:2px solid var(--orange-dark);outline-offset:4px}
+  @media(max-width:980px){.branch-directory{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:640px){.branch-directory{grid-template-columns:minmax(0,1fr)}}
+</style>

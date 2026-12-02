@@ -23,13 +23,14 @@ const family = (slug: string, title: string, description: string, image: string,
   items
 });
 
-/** Familias dans l'ordre exact de la colonne B du fichier client. */
+/** Public product families in their presentation order. */
 export const localProductFamilies: ProductFamily[] = [
   family('pintura-y-aplicacion', 'Pintura y Aplicación', 'Equipos, sistemas y accesorios para la aplicación profesional de pintura.', '/images/products/sata/jet-x/1200394-main.webp', ['Pistolas para pintar', 'Cabinas de pintura', 'Zonas de preparación', 'Protección respiratoria', 'Filtros y aire comprimido']),
   family('preparacion-y-acabado', 'Preparación y acabado', 'Sistemas profesionales de lijado, aspiración, pulido y acabado.', '/images/products/client-catalog/lijadora-neumatica-de-palma-orbital-aleatoria-con-plato-de-12-mm-y-orbita-de-3mm-skorpioiii.webp', ['Sistemas de lijado', 'Sistema de pulido']),
   family('enderezado-de-carroceria', 'Enderezado de carrocería', 'Equipos de enderezado, medición y alineación para automóviles y vehículos pesados.', '/images/products/client-catalog/benchracktm-versa.webp', ['Bancos de enderezado', 'Equipos de medición', 'Accesorios Car-O-Liner', 'Vehículos pesados']),
   family('desabollado-de-carroceria', 'Desabollo de carrocería', 'Soluciones de desabollo, soldadura, tracción y reparación de plásticos.', '/images/products/client-catalog/gyspot-3902.webp', ['Automóviles y SUV', 'Vehículos pesados', 'Reparación de plásticos']),
-  family('cargadores-y-arrancadores-de-baterias', 'Cargadores y arrancadores de baterías', 'Carga, arranque y prueba de baterías, además de soluciones de aire comprimido.', '/images/products/client-catalog/gysflash-101-12-cnt-fv-5m-cables.webp', ['Cargadores', 'Arrancadores', 'Probadores de baterías', 'Líneas de aire comprimido', 'Compresores Denair']),
+  family('cargadores-y-arrancadores-de-baterias', 'Cargadores y arrancadores de baterías', 'Equipos para carga, arranque y prueba de baterías.', '/images/products/client-catalog/gysflash-101-12-cnt-fv-5m-cables.webp', ['Cargadores', 'Arrancadores', 'Probadores de baterías']),
+  family('compresores-y-linea-de-aire-comprimido', 'Compresores y línea de aire comprimido', 'Compresores Denair y redes de aire comprimido Prevost para talleres profesionales.', '/images/products/client-catalog/denair-compresor-integrado.webp', ['Líneas de aire comprimido', 'Compresores Denair']),
   family('pintura', 'Pintura', 'Pinturas automotrices, industriales y en polvo para procesos profesionales.', '/images/products/client-catalog/envirobase-high-performance.webp', ['PPG automotriz', 'PPG industrial', 'Lámparas de igualación', 'Pintura en polvo']),
   family('mecanica', 'Mecánica', 'Equipos de elevación, diagnóstico, ruedas, aire acondicionado y calibración ADAS.', '/images/products/client-catalog/geoliner-630.webp', ['Rampas y elevadores', 'Escáner', 'Alineadoras', 'Desmontadoras', 'Balanceadoras', 'Aire acondicionado', 'ADAS']),
   family('consumibles-de-pintura', 'Consumibles de pintura', 'Abrasivos, enmascarado, pulimento, protección personal y consumibles de aplicación.', '/images/products/client-catalog/cinta-de-enmascarar-premium.webp', ['Lijas', 'Enmascarado', 'Pulimento', 'Seguridad personal', 'Otros']),

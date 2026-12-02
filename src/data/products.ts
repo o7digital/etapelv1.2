@@ -581,6 +581,7 @@ const curatedCatalogProducts: CatalogProduct[] = [
   },
   {
     slug: 'cabinas-zonas-preparacion',
+    catalogVisible: false,
     brand: 'Etapel',
     familySlug: 'cabinas-y-preparacion',
     category: 'Cabinas y áreas',

@@ -1,12 +1,13 @@
 import { parse, serialize } from 'parse5';
 import { mkdir, readFile, writeFile, readdir } from 'node:fs/promises';
-import { languagePath, languageHash, locales, addedLocales } from '../src/lib/languageRoutes.mjs';
+import { languagePath, languageHash, locales, pathLocale, hasLanguageRoute } from '../src/lib/languageRoutes.mjs';
 import { canonicalUrl, jsonLd, siteOrigin } from '../src/lib/seo.mjs';
 import { finalizeSeo } from './seo.mjs';
 import { sataFinderUrl } from '../src/lib/sataParts.mjs';
 import { seoKeywords } from '../src/lib/keywords.mjs';
 import { processDocument } from './content.mjs';
 import { previewPath } from './studio/preview.mjs';
+import { spanishScope, translationHash } from './translations.mjs';
 
 const attr = (node, name) => node.attrs?.find(item => item.name === name)?.value;
 function setAttr(node, name, value) {
@@ -82,11 +83,17 @@ function localizeSchema(value, locale, parentType) {
   }
 }
 
-export function localizeDocument(html, route, localeCode, catalog, { missing = new Set() } = {}) {
-  const locale = addedLocales.find(item => item.code === localeCode);
+export function localizeDocument(html, route, localeCode, catalog, { missing = new Set(), mediaTitles = new Map() } = {}) {
+  const locale = locales.find(item => item.code === localeCode && item.code !== 'es');
   if (!locale) throw new Error(`Unsupported generated language: ${localeCode}`);
   const dictionary = catalog.translations || catalog;
   const document = parse(html);
+  const prepareMedia = node => {
+    const source = attr(node, 'src');
+    if (node.tagName === 'img' && attr(node, 'alt') && mediaTitles.has(source)) setAttr(node, 'alt', mediaTitles.get(source));
+    for (const child of node.childNodes || []) prepareMedia(child);
+  };
+  prepareMedia(document);
   const translate = value => {
     const normalized = normalizeCopy(value);
     if (!isCopy(normalized)) return value;
@@ -117,8 +124,9 @@ export function localizeDocument(html, route, localeCode, catalog, { missing = n
       if (option === locale.code) setAttr(node, 'aria-current', 'page');
     } else {
       for (const item of node.attrs || []) {
-        if (['href', 'action'].includes(item.name) && !(node.tagName === 'link' && attr(node, 'hreflang'))) item.value = localizedUrl(item.value, locale.code);
-        if (item.name === 'data-lang' || (!languagePicker && item.name === 'lang' && item.value === 'en')) item.value = item.name === 'lang' ? locale.tag : locale.code;
+        if (['href', 'action'].includes(item.name) && !(node.tagName === 'link' && attr(node, 'hreflang'))) item.value = item.value.startsWith('#') ? languageHash(item.value, locale.code) : localizedUrl(item.value, locale.code);
+        if (item.name === 'id') item.value = languageHash(`#${item.value}`, locale.code).slice(1);
+        if (item.name === 'data-lang' || (!languagePicker && item.name === 'lang' && ['es', 'es-MX', 'en'].includes(item.value))) item.value = item.name === 'lang' ? locale.tag : locale.code;
         if (node.tagName === 'input' && item.name === 'value' && ['lang', 'language', 'idioma', '_language'].includes(attr(node, 'name'))) item.value = locale.code;
       }
     }
@@ -146,46 +154,69 @@ export function localizeDocument(html, route, localeCode, catalog, { missing = n
   return serialize(document);
 }
 
-export async function generateLocalizedPages({ overrides = new Map(), fields = new Map(), media = new Map(), mediaPaths = new Map() } = {}) {
+// Every language starts from the published Spanish HTML, including CMS edits.
+// No independent English layout or abbreviated product specification can drift.
+export function currentTranslationOverrides(fields, records, overrides, route) {
+  const hashes = new Map();
+  return new Map(fields.filter(field => {
+    const row = records.get(field.id);
+    if (!row || !overrides.has(field.id)) return false;
+    const scope = spanishScope(field.page || route);
+    if (!hashes.has(scope)) hashes.set(scope, translationHash([...records.values()].filter(row => row.locale === 'es' && row.page === scope)));
+    // A seeded translation may only override the same current source. A reviewed
+    // editorial translation also carries the fingerprint of its Spanish page.
+    return row.source === field.source || (row.translation?.state === 'approved' && row.translation.source_scope === scope && row.translation.source_hash === hashes.get(scope));
+  }).map(field => [field.id, overrides.get(field.id)]));
+}
+
+export async function generateLocalizedPages({ overrides = new Map(), records = new Map(), fields = new Map(), media = new Map(), mediaPaths = new Map(), mediaTitles = new Map() } = {}) {
   const sources = [];
+  const targets = locales.filter(locale => locale.code !== 'es');
   async function scan(directory) {
     for (const entry of await readdir(directory, { withFileTypes: true })) {
       const path = `${directory}/${entry.name}`;
-      if (entry.isDirectory()) await scan(path);
-      else if (entry.name === 'index.html') sources.push(path.slice(4, -11));
+      if (entry.isDirectory()) {
+        if (!entry.name.startsWith('_') && !entry.name.startsWith('.') && !['admin', ...targets.map(locale => locale.code)].includes(entry.name)) await scan(path);
+      } else if (entry.name === 'index.html') {
+        const route = path.slice(4, -11) || '/';
+        if (pathLocale(route) === 'es' && hasLanguageRoute(route)) sources.push(route);
+      }
     }
   }
-  // Include legacy family aliases so an old shared link can still switch language.
-  await scan('dist/en');
-  const catalogs = new Map(await Promise.all(addedLocales.map(async locale => [locale.code, JSON.parse(await readFile(new URL(`./locales/${locale.code}.json`, import.meta.url), 'utf8'))])));
+  await scan('dist');
+  const catalogs = new Map(await Promise.all(targets.map(async locale => [locale.code, JSON.parse(await readFile(new URL(`./locales/${locale.code}.json`, import.meta.url), 'utf8'))])));
   const generated = [];
-  for (const locale of addedLocales) {
+  for (const locale of targets) {
     const missing = new Set();
     for (const route of sources) {
-      const editable = !route.includes('/products/');
+      const editable = !route.includes('/productos/');
       const bundle = editable ? JSON.parse(await readFile(`dist${previewPath(route)}`, 'utf8')) : null;
-      const html = bundle?.html || await readFile(`dist${route}/index.html`, 'utf8');
+      const html = bundle?.html || await readFile(`dist${route === '/' ? '' : route}/index.html`, 'utf8');
       const path = languagePath(route, locale.code);
-      let translated = localizeDocument(html, route, locale.code, catalogs.get(locale.code), { missing });
+      let translated = localizeDocument(html, route, locale.code, catalogs.get(locale.code), { missing, mediaTitles });
+      let currentOverrides = new Map();
       if (editable) {
-        const result = processDocument(translated, path, overrides, { preview: true, translated: true });
+        let result = processDocument(translated, path, new Map(), { preview: true, translated: true });
+        currentOverrides = currentTranslationOverrides(result.fields, records, overrides, path);
+        if (currentOverrides.size) result = processDocument(translated, path, currentOverrides, { preview: true, translated: true });
         for (const row of result.fields) if (!fields.has(row.id)) fields.set(row.id, row);
         for (const row of result.media) if (!media.has(row.id)) media.set(row.id, row);
         translated = result.html;
-        await writeFile(`dist${previewPath(path)}`, JSON.stringify({ version: 1, route: path, html: finalizeSeo(result.preview, path, overrides).html, mediaPaths: Object.fromEntries(mediaPaths) }));
+        await writeFile(`dist${previewPath(path)}`, JSON.stringify({ version: 1, route: path, html: finalizeSeo(result.preview, path, currentOverrides).html, mediaPaths: Object.fromEntries(mediaPaths) }));
       }
       for (const [source, replacement] of mediaPaths) translated = translated.split(source).join(replacement);
-      const seo = finalizeSeo(translated, path, overrides);
+      const seo = finalizeSeo(translated, path, currentOverrides);
       await mkdir(`dist${path}`, { recursive: true });
       await writeFile(`dist${path}/index.html`, seo.html);
       if (seo.entry) generated.push(seo.entry);
     }
     if (missing.size) {
-      const message = `${locale.code}: ${missing.size} new source texts need translation. Run npm run translations:generate against the current CMS build. First: ${[...missing].slice(0, 4).join(' | ')}`;
-      if (process.env.ETAPEL_REQUIRE_TRANSLATIONS === '1') throw new Error(message);
-      console.warn(message);
+      const report = `.cms/missing-translations-${locale.code}.json`;
+      await mkdir('.cms', { recursive: true });
+      await writeFile(report, JSON.stringify([...missing], null, 2));
+      throw new Error(`${locale.code}: ${missing.size} Spanish texts need translation (${report}). Run npm run translations:generate after a Spanish-only build; the previous deployment remains online.`);
     }
   }
-  console.log(`Languages: ${sources.length} pages each in German, Italian, French and Brazilian Portuguese (${generated.length} new canonical pages).`);
+  console.log(`Languages: ${sources.length} Spanish source pages mirrored in all five translations (${generated.length} canonical pages).`);
   return generated;
 }

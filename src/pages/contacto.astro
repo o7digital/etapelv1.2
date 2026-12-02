@@ -7,6 +7,7 @@ import SeoHead from '../components/SeoHead.astro';
 import SeoKeywords from '../components/SeoKeywords.astro';
 import BackToTop from '../components/BackToTop.astro';
 import OliviaChat from '../components/OliviaChat.astro';
+import ContactBranches from '../components/ContactBranches.astro';
 ---
 <!doctype html>
 <html lang="es">
@@ -78,11 +79,7 @@ import OliviaChat from '../components/OliviaChat.astro';
           <div class="label">Presencia nacional</div>
           <h2>Nuestras sucursales</h2>
         </div>
-        <div class="branches">
-          <article class="branch"><span class="branch-number">01</span><h3>CDMX</h3><p>Atención comercial, asesoría técnica y seguimiento de proyectos.</p><a href="#formulario-contacto">Contactar sucursal →</a></article>
-          <article class="branch"><span class="branch-number">02</span><h3>Monterrey</h3><p>Atención regional para clientes y proyectos del norte de México.</p><a href="#formulario-contacto">Contactar sucursal →</a></article>
-          <article class="branch"><span class="branch-number">03</span><h3>Veracruz</h3><p>Atención regional, soporte y distribución para el Golfo y sureste.</p><a href="#formulario-contacto">Contactar sucursal →</a></article>
-        </div>
+        <ContactBranches />
 
         <div class="contact-form" id="formulario-contacto">
           <div>

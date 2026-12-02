@@ -50,7 +50,7 @@ export function hasLanguageRoute(pathname) {
 
 export function languageHash(hash, target) {
   const english = typeof target === 'boolean' ? target : target !== 'es';
-  for (const [es, en] of [['#sectores', '#sectors'], ['#catalogo-productos', '#product-catalog'], ['#formulario-contacto', '#contact-form'], ['#lineas-de-producto', '#families']]) {
+  for (const [es, en] of [['#sectores', '#sectors'], ['#catalogo-productos', '#product-catalog'], ['#formulario-contacto', '#contact-form'], ['#lineas-de-producto', '#families'], ['#historia', '#history'], ['#sucursales', '#branches']]) {
     if (hash === (english ? es : en)) return english ? en : es;
   }
   return hash;

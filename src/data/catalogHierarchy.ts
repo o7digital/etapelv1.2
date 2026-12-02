@@ -24,7 +24,7 @@ export const catalogHierarchy: CatalogLineDefinition[] = [
   { familySlug: 'equipo-mayor', section: 'Pintura y Aplicación', sectionEn: 'Paint & application', name: 'Zonas de preparación', nameEn: 'Preparation areas', sublines: children(['USI Italia', 'USI Italia'], ['Millibar', 'Millibar']) },
   { familySlug: 'equipo-mayor', section: 'Enderezado de carrocería', sectionEn: 'Body straightening', name: 'Bancos de enderezado autos y SUV', nameEn: 'Car and SUV straightening benches', sublines: children(['BenchRack', 'BenchRack'], ['BenchRack Versa', 'BenchRack Versa'], ['Speed 3T', 'Speed 3T']) },
   { familySlug: 'equipo-mayor', section: 'Enderezado de carrocería', sectionEn: 'Body straightening', name: 'Equipos de medición', nameEn: 'Measuring equipment', sublines: children(['POINT X', 'POINT X'], ['Car-O-Tronic', 'Car-O-Tronic']) },
-  { familySlug: 'equipo-mayor', section: 'Enderezado de carrocería', sectionEn: 'Body straightening', name: 'Accesorios Car-O-Liner', nameEn: 'Car-O-Liner accessories', sublines: children(['Mordazas de chasis', 'Chassis clamps'], ['EVO 1, 2 y 3', 'EVO 1, 2 and 3']) },
+  { familySlug: 'equipo-mayor', section: 'Enderezado de carrocería', sectionEn: 'Body straightening', name: 'Accesorios Car-O-Liner', nameEn: 'Car-O-Liner accessories', sublines: children(['Mordazas de chasis', 'Chassis clamps'], ['EVO 1, 2 y 3', 'EVO 1, 2 and 3'], ['GYS 10T PRO', 'GYS 10T PRO']) },
   { familySlug: 'equipo-mayor', section: 'Enderezado de carrocería', sectionEn: 'Body straightening', name: 'Alineación y enderezado de vehículos pesados', nameEn: 'Heavy-vehicle alignment and straightening', sublines: children(['Cam-Aligner', 'Cam-Aligner'], ['Frame Press', 'Frame Press'], ['Inductor de calor', 'Heat inductor']) },
   { familySlug: 'equipo-mayor', section: 'Aire comprimido', sectionEn: 'Compressed air', name: 'Líneas de aire comprimido', nameEn: 'Compressed-air lines', sublines: children(['Prevost', 'Prevost']) },
   { familySlug: 'equipo-mayor', section: 'Aire comprimido', sectionEn: 'Compressed air', name: 'Compresores Denair', nameEn: 'Denair compressors', sublines: children(['Compresor con secador integrado', 'Compressor with integrated dryer']) },
@@ -72,16 +72,14 @@ export const catalogHierarchy: CatalogLineDefinition[] = [
 const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().replace(/\s+/g, ' ').toLowerCase();
 const definitionByName = new Map(catalogHierarchy.map((line) => [normalize(line.name), line]));
 
-/** La columna B del Excel es la familia. Algunas filas históricas tenían una
- * etiqueta interna distinta (Baterías / Aire comprimido), pero pertenecen a
- * una misma familia de la columna B. */
+/** Resolve the workbook sections to the current public product families. */
 const familySlugForSection = (section: string) => ({
   [normalize('Pintura y Aplicación')]: 'pintura-y-aplicacion',
   [normalize('Preparación y acabado')]: 'preparacion-y-acabado',
   [normalize('Enderezado de carrocería')]: 'enderezado-de-carroceria',
   [normalize('Desabollo de carrocería')]: 'desabollado-de-carroceria',
   [normalize('Baterías')]: 'cargadores-y-arrancadores-de-baterias',
-  [normalize('Aire comprimido')]: 'cargadores-y-arrancadores-de-baterias',
+  [normalize('Aire comprimido')]: 'compresores-y-linea-de-aire-comprimido',
   [normalize('Pintura')]: 'pintura',
   [normalize('Mecánica')]: 'mecanica',
   [normalize('Consumibles de pintura')]: 'consumibles-de-pintura',
@@ -191,12 +189,24 @@ export const catalogPlacementFor = (product: CatalogProduct) => {
   };
 };
 
+// These linked GYS references also belong in Etapel's Cargadores selection.
+const additionalProductLines: Record<string, string[]> = {
+  'catalogo-startium-480e-12-24-v': ['Cargadores'],
+  'catalogo-comprobador-de-baterias-pbt-924-compatible-start-stop': ['Cargadores'],
+};
+
+export const catalogLinesForProduct = (product: CatalogProduct) => Array.from(new Set([
+  product.catalogLine || product.interest || product.category,
+  ...(additionalProductLines[product.slug] || []),
+]));
+
 const workbookLineOrder: Record<string, string[]> = {
   'pintura-y-aplicacion': ['Pistolas para pintar', 'Buscador de refacciones SATA', 'Accesorios pistolas', 'Cabinas de pintura', 'Zonas de preparación', 'Protección respiratoria', 'Tecnología de filtros y aire comprimido', 'Lámparas infrarrojas'],
   'preparacion-y-acabado': ['Sistemas de lijado', 'Sistema de pulido'],
   'enderezado-de-carroceria': ['Bancos de enderezado autos y SUV', 'Equipos de medición', 'Accesorios Car-O-Liner', 'Alineación y enderezado de vehículos pesados'],
   'desabollado-de-carroceria': ['Desabollo de carrocería auto y SUV', 'Desabollo de carrocería de vehículos pesados', 'Reparación de plásticos'],
-  'cargadores-y-arrancadores-de-baterias': ['Cargadores', 'Arrancadores', 'Probadores de baterías', 'Líneas de aire comprimido', 'Compresores Denair'],
+  'cargadores-y-arrancadores-de-baterias': ['Cargadores', 'Arrancadores', 'Probadores de baterías'],
+  'compresores-y-linea-de-aire-comprimido': ['Líneas de aire comprimido', 'Compresores Denair'],
   pintura: ['PPG automotriz', 'PPG industrial', 'Lámparas de igualación', 'Pintura en polvo'],
   mecanica: ['Rampas y elevadores EAE', 'Escáner', 'Alineadoras', 'Desmontadoras', 'Balanceadoras', 'Aire acondicionado', 'ADAS'],
   'consumibles-de-pintura': ['Lijas', 'Enmascarado', 'Pulimento', 'Seguridad personal', 'Otros'],

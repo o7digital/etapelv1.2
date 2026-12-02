@@ -1,0 +1,21 @@
+---
+interface Props { href: string; productName: string }
+const { href, productName } = Astro.props;
+---
+
+<a class="pdf-link" href={href} target="_blank" rel="noopener noreferrer" aria-label={`PDF — ${productName}`} title={`PDF — ${productName}`} translate="no" data-pdf-link>
+  <svg width="48" height="56" viewBox="0 0 48 56" fill="none" aria-hidden="true">
+    <path d="M8 2h23l11 11v39a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z" fill="white" stroke="#c62828" stroke-width="2" />
+    <path d="M31 2v11h11" fill="#ffebee" stroke="#c62828" stroke-width="2" stroke-linejoin="round" />
+    <path d="M14 21h20M14 27h16" stroke="#e8b4b4" stroke-width="2" stroke-linecap="round" />
+    <rect x="1" y="33" width="46" height="18" rx="3" fill="#c62828" />
+    <text x="24" y="46" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="13" font-weight="800">PDF</text>
+  </svg>
+</a>
+
+<style>
+  .pdf-link{display:inline-flex;flex-direction:row;align-items:center;justify-content:center;flex:none;width:60px;height:68px;padding:6px;border:1px solid transparent;border-radius:6px;text-decoration:none;transition:background .15s,border-color .15s}
+  .pdf-link svg{display:block;flex:none}
+  .pdf-link:hover{background:#fff0f0;border-color:#e8b4b4}
+  .pdf-link:focus-visible{outline:3px solid #c62828;outline-offset:3px}
+</style>

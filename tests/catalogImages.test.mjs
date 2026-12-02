@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { catalogProducts } from '../src/data/products.ts';
+import { localCatalogProducts as catalogProducts } from '../src/data/products.ts';
 
 const publicRoot = new URL('../public/', import.meta.url);
 

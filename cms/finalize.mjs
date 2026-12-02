@@ -8,6 +8,8 @@ import { parse, serialize } from 'parse5';
 import { previewPath } from './studio/preview.mjs';
 import { finalizeSeo, renderSitemap } from './seo.mjs';
 import { generateLocalizedPages } from './localize.mjs';
+import { pathLocale } from '../src/lib/languageRoutes.mjs';
+import { verifyLanguageParity } from './parity.mjs';
 import { generateKnowledge } from './knowledge.mjs';
 const snapshot = existsSync('.cms/content.json') ? JSON.parse(await readFile('.cms/content.json', 'utf8')) : null;
 const overrides = new Map((snapshot?.etapel_texts || []).filter(row => row.status === 'published').map(row => [row.id, row.value]));
@@ -36,6 +38,7 @@ async function walk(directory) {
     if (entry.isDirectory()) { if (!['_astro', '_cms', '_studio', 'assets'].includes(entry.name)) await walk(path); continue; }
     if (!entry.name.endsWith('.html')) continue;
     const route = '/' + path.replace(/^dist\//, '').replace(/\/?index\.html$/, '').replace(/\/$/, '');
+    if (pathLocale(route) !== 'es') continue;
     let html = await readFile(path, 'utf8');
     if (!route.startsWith('/admin') && !route.includes('/productos/') && !route.includes('/products/')) {
       const result = processDocument(html, route, overrides, { preview: true });
@@ -64,8 +67,9 @@ async function walk(directory) {
   }
 }
 await walk('dist');
-if (process.env.ETAPEL_SKIP_LOCALES !== '1') sitemapEntries.push(...await generateLocalizedPages({ overrides, fields, media, mediaPaths }));
+if (process.env.ETAPEL_SKIP_LOCALES !== '1') sitemapEntries.push(...await generateLocalizedPages({ overrides, records: new Map((snapshot?.etapel_texts || []).map(row => [row.id, row])), fields, media, mediaPaths, mediaTitles: new Map((snapshot?.etapel_media || []).filter(row => row.status === 'published' && row.file && row.title).map(row => [row.source, row.title])) }));
 await writeFile('dist/sitemap.xml', renderSitemap(sitemapEntries));
+if (process.env.ETAPEL_SKIP_LOCALES !== '1') await verifyLanguageParity();
 await generateKnowledge(sitemapEntries);
 // CSS background photographs must receive the same replacements as <img>.
 for (const entry of await readdir('dist/_astro', { withFileTypes: true })) {
