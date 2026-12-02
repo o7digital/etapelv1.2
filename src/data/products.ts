@@ -581,6 +581,7 @@ const curatedCatalogProducts: CatalogProduct[] = [
   },
   {
     slug: 'cabinas-zonas-preparacion',
+    catalogVisible: false,
     brand: 'Etapel',
     familySlug: 'cabinas-y-preparacion',
     category: 'Cabinas y áreas',
@@ -659,4 +660,3 @@ export const localCatalogProducts: CatalogProduct[] = sourceCatalogProducts
   .sort((a, b) => (a.catalogOrder ?? 999) - (b.catalogOrder ?? 999));
 
 export const catalogProducts: CatalogProduct[] = cmsCollection('etapel_products', localCatalogProducts);
-export const listedCatalogProducts = catalogProducts.filter((product) => product.catalogVisible !== false);

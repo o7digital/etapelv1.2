@@ -26,8 +26,11 @@ export function pageContext(texts,page,locale = 'en') {
   const targets=texts.filter(row=>row.locale===locale && row.page===targetPage);
   if (!sources.length || !targets.length) throw new StudioError(400,'Esta página no tiene una versión preparada en el idioma seleccionado.');
   const englishPage = englishScope(page);
-  const elements = new Map(texts.filter(row => row.locale === 'en' && row.page === englishPage)
-    .map(row => [textId(`${targetPage}:translated:${row.id}`), elementFor(row)]));
+  const elements = new Map([
+    ...texts.filter(row => row.locale === 'en' && row.page === englishPage)
+      .map(row => [textId(`${targetPage}:translated:${row.id}`), elementFor(row)]),
+    ...sources.map(row => [textId(`${targetPage}:translated:${row.id}`), elementFor(row)]),
+  ]);
   return {sources,targets,hash:translationHash(sources),page,targetPage,locale,elements};
 }
 export function approvalWrites(texts,{page,values,locale = 'en'}) {

@@ -4,9 +4,13 @@ import Breadcrumbs from '../../../components/Breadcrumbs.astro';
 import { canonicalUrl, siteOrigin } from '../../../lib/seo.mjs';
 import { familyEnglish } from '../../../data/familyEnglish';
 import CabinFilterQuote from '../../../components/CabinFilterQuote.astro';
-import { catalogProducts, listedCatalogProducts, productDetailPath, type CatalogProduct } from '../../../data/products';
+import { catalogProducts, productDetailPath, type CatalogProduct } from '../../../data/products';
 import { productFamilies } from '../../../data/productLines';
 import type { ProductDownload } from '../../../data/productTypes';
+import { josamPdfFor } from '../../../lib/productDocuments.mjs';
+import PdfLink from '../../../components/PdfLink.astro';
+import RelatedProducts from '../../../components/RelatedProducts.astro';
+import { isUsiBoothOverview, relatedCatalogProducts } from '../../../lib/catalogPresentation.mjs';
 
 export function getStaticPaths() {
   return catalogProducts.map((product) => ({ params: { slug: product.slug }, props: { product } }));
@@ -81,14 +85,16 @@ const displaySpecs = en
 const family = productFamilies.find((item) => item.slug === product.familySlug);
 const familyTitle = en ? productArea.replace(/^./, (letter) => letter.toUpperCase()) : family?.shortTitle;
 const isBoothFilter = product.catalogSubline === 'Filtros para cabina';
-const isOverview = ['catalogo-scanner', 'catalogo-rampas-y-elevadores-eae'].includes(product.slug);
-const relatedProducts = listedCatalogProducts
-  .filter((item) => item.slug !== product.slug && (isOverview
-    ? item.catalogLine === product.catalogLine
-    : item.familySlug === product.familySlug))
-  .sort((a, b) => Number(b.catalogLine === product.catalogLine) - Number(a.catalogLine === product.catalogLine))
-  .slice(0, isOverview ? 12 : 4);
+const usiOverview = isUsiBoothOverview(product);
+const relatedProducts = relatedCatalogProducts(product, catalogProducts);
 const productDownloads = product.downloads || ['Ficha técnica', 'Manual de operación'];
+const josamPdf = josamPdfFor(product);
+const detailTabs = [
+  { panel: 'panel-0', label: en ? 'Description' : 'Descripción' },
+  { panel: 'panel-1', label: en ? 'Technical data' : 'Datos técnicos' },
+  ...(!josamPdf ? [{ panel: 'panel-2', label: en ? 'Downloads' : 'Descargas' }] : []),
+  { panel: 'panel-3', label: en ? 'Spare parts' : 'Piezas de recambio' },
+];
 const keywordProduct = { name: product.name, brand: product.brand, familySlug: product.familySlug, catalogLine: product.catalogLine, catalogSubline: product.catalogSubline };
 const getDownloadLabel = (download: string | ProductDownload) => typeof download === 'string' ? download : download.label;
 const getDownloadHref = (download: string | ProductDownload) => typeof download === 'string' ? '/contacto' : download.url;
@@ -123,13 +129,16 @@ const structuredData = [{
           <h1>{product.name}</h1>
           <p>{displaySummary}</p>
           <div class="hero-actions">
-            <a class="btn orange" href={isBoothFilter ? '#cotizar-filtros' : en ? '/en/contact#contact-form' : '/contacto#formulario-contacto'}>{isBoothFilter ? (en ? 'Request a quote' : 'Cotizar filtros') : en ? 'Ask now' : 'Pregunte ahora'}</a>
+            <a class="btn orange" href={usiOverview ? '#modelos-usi' : isBoothFilter ? '#cotizar-filtros' : en ? '/en/contact#contact-form' : '/contacto#formulario-contacto'}>{usiOverview ? (en ? 'View products' : 'Ver productos') : isBoothFilter ? (en ? 'Request a quote' : 'Cotizar filtros') : en ? 'Ask now' : 'Pregunte ahora'}</a>
             {family && <a class="btn outline" href={en ? '/en/product-lines#product-catalog' : `${family.href}#catalogo-productos`}>{en ? 'Back to catalog' : 'Volver al catálogo'}</a>}
+            {josamPdf && <PdfLink href={josamPdf.url} productName={product.name} />}
           </div>
         </div>
         <div class="hero-panel"><img src={product.image} alt={product.name} /></div>
       </div>
     </section>
+
+    {usiOverview && relatedProducts.length > 0 && <RelatedProducts products={relatedProducts} lang={lang} overview={product} />}
 
     <section>
       <div class="container">
@@ -177,8 +186,8 @@ const structuredData = [{
         </div>
 
         <div class="tabs" role="tablist">
-          {(en ? ['Description', 'Technical data', 'Downloads', 'Spare parts'] : ['Descripción', 'Datos técnicos', 'Descargas', 'Piezas de recambio']).map((tab, index) => (
-            <button type="button" data-detail-tab data-panel={`panel-${index}`} class={`tab ${index === 0 ? 'active' : ''}`}>{tab}</button>
+          {detailTabs.map((tab, index) => (
+            <button type="button" data-detail-tab data-panel={tab.panel} class={`tab ${index === 0 ? 'active' : ''}`}>{tab.label}</button>
           ))}
         </div>
 
@@ -207,7 +216,7 @@ const structuredData = [{
           </dl>
         </div>
 
-        <div class="hidden" data-detail-panel id="panel-2">
+        {!josamPdf && <div class="hidden" data-detail-panel id="panel-2">
           <div class="catalog-grid" style="margin-top:24px">
             {productDownloads.map((download) => (
               <a class="detail-panel" style="padding:22px;font-weight:900;color:var(--navy)" href={getDownloadHref(download)} target={isLinkedDownload(download) ? '_blank' : undefined} rel={isLinkedDownload(download) ? 'noopener noreferrer' : undefined}>
@@ -215,7 +224,7 @@ const structuredData = [{
               </a>
             ))}
           </div>
-        </div>
+        </div>}
 
         <div class="hidden" data-detail-panel id="panel-3">
           <div class="catalog-grid" style="margin-top:24px">
@@ -229,28 +238,8 @@ const structuredData = [{
 
     {isBoothFilter && <CabinFilterQuote productName={product.name} lang={lang} />}
 
-    {relatedProducts.length > 0 && (
-      <section class="related">
-        <div class="container">
-          <div class="section-head">
-            <div>
-              <div class="label">{en ? 'You may also be interested in' : 'También puede interesarte'}</div>
-              <h2>{en ? 'Related products' : 'Productos relacionados'}</h2>
-            </div>
-          </div>
-          <div class="catalog-grid">
-            {relatedProducts.map((item) => (
-              <article class="product-card">
-                <a href={en ? `/en/product-lines/products/${item.slug}` : productDetailPath(item)}>
-                  <div class="product-image"><img src={item.image} alt={item.name} loading="lazy" /></div>
-                  <div class="product-body"><small>{en ? (familyNameEn[item.familySlug] || 'Automotive workshop') : (item.interest || item.category)}</small><h3>{item.name}</h3><span class="arrow">→</span></div>
-                </a>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-    )}
+    {!usiOverview && relatedProducts.length > 0 && <RelatedProducts products={relatedProducts} lang={lang} />}
+
   </main>
 </SiteLayout>
 

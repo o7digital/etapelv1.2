@@ -1,9 +1,10 @@
 ---
 import { languagePath } from '../lib/languageRoutes.mjs';
 import { isSataFinder, sataFinderUrl } from '../lib/sataParts.mjs';
-import { listedCatalogProducts } from '../data/products';
+import { catalogProducts } from '../data/products';
 import { productFamilies, type ProductFamily } from '../data/productLines';
-import { catalogLinesForFamily } from '../data/catalogHierarchy';
+import { catalogLinesForFamily, catalogLinesForProduct } from '../data/catalogHierarchy';
+import { isCatalogProductVisible } from '../lib/catalogPresentation.mjs';
 
 interface Props {
   family?: ProductFamily;
@@ -18,23 +19,26 @@ const familyEnglish: Record<string, { title: string; description: string }> = {
   'preparacion-y-acabado': { title: 'Preparation & finishing', description: 'Professional sanding, extraction, polishing and finishing systems.' },
   'enderezado-de-carroceria': { title: 'Body straightening', description: 'Straightening, measuring and alignment equipment.' },
   'desabollado-de-carroceria': { title: 'Body dent repair', description: 'Dent repair, welding, pulling and plastic-repair solutions.' },
-  'cargadores-y-arrancadores-de-baterias': { title: 'Battery chargers & starters', description: 'Battery charging, starting and testing, plus compressed-air solutions.' },
+  'cargadores-y-arrancadores-de-baterias': { title: 'Battery chargers & starters', description: 'Battery charging, starting and testing equipment.' },
+  'compresores-y-linea-de-aire-comprimido': { title: 'Compressors & compressed-air lines', description: 'Denair compressors and Prevost compressed-air networks for professional workshops.' },
   pintura: { title: 'Paint', description: 'Automotive, industrial and powder coatings.' },
   mecanica: { title: 'Mechanical service', description: 'Lifting, diagnostics, wheel service, A/C and ADAS equipment.' },
   'consumibles-de-pintura': { title: 'Paint consumables', description: 'Abrasives, masking, polishing and personal protection.' },
   'consumibles-de-hojalateria': { title: 'Bodywork consumables', description: 'Fillers, sealants and body-repair tool consumables.' },
   'herramientas-de-hojalateria': { title: 'Bodywork tools', description: 'Pneumatic, hydraulic and manual bodywork tools.' },
-  detallado: { title: 'Detailing', description: 'Professional polishers and pads for surface correction and finishing.' },
-  'lavadora-de-pistolas': { title: 'Spray-gun cleaners', description: 'Professional spray-gun cleaning systems for waterborne and solvent-based paint.' }
+  detallado: { title: 'Detailing', description: 'Professional polishers and pads for surface correction and finishing.' }
 };
 
 const groupsFor = (item: ProductFamily) => {
   return catalogLinesForFamily(item.slug).map((line) => {
-    const products = listedCatalogProducts.filter(
-      (product) => product.familySlug === item.slug && product.catalogLine === line.name
+    const products = catalogProducts.filter(
+      (product) => isCatalogProductVisible(product) && product.familySlug === item.slug && catalogLinesForProduct(product).includes(line.name)
     );
     return {
       ...line,
+      displayName: line.name === 'Tecnología de filtros y aire comprimido'
+        ? 'Tecnología de filtros SATA y filtros para cabinas'
+        : line.name,
       products,
       image: products.find((product) => product.image)?.image || item.image
     };
@@ -77,10 +81,10 @@ const sectionsFor = (item: ProductFamily) => {
             <div class="line-directory">
               {section.groups.map((group) => (
                 <a class="line-card" href={lineHref(group, family)} data-olivia-sata={isSataFinder(group.externalHref)} target={group.externalHref ? '_blank' : undefined} rel={group.externalHref ? 'noopener noreferrer' : undefined}>
-                  <div class="line-image"><img src={group.image} alt={en ? group.nameEn : group.name} loading="lazy" /></div>
+                  <div class="line-image"><img src={group.image} alt={en ? group.nameEn : group.displayName} loading="lazy" /></div>
                   <div class="line-copy">
                     <small>{en ? 'Product line' : 'Línea de producto'}</small>
-                    <h3>{en ? group.nameEn : group.name}</h3>
+                    <h3>{en ? group.nameEn : group.displayName}</h3>
                     {group.sublines.length > 0 && <p class="line-sublines">{group.sublines.map((subline) => en ? subline.nameEn : subline.name).join(' · ')}</p>}
                     <span>
                       {group.externalHref
@@ -131,7 +135,7 @@ const sectionsFor = (item: ProductFamily) => {
                 <div class="family-lines">
                   {groups.map((group) => (
                     <a href={lineHref(group, item)} data-olivia-sata={isSataFinder(group.externalHref)} target={group.externalHref ? '_blank' : undefined} rel={group.externalHref ? 'noopener noreferrer' : undefined}>
-                      {en ? group.nameEn : group.name}
+                      {en ? group.nameEn : group.displayName}
                     </a>
                   ))}
                 </div>

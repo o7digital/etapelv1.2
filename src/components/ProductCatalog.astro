@@ -1,7 +1,10 @@
 ---
-import { listedCatalogProducts, productDetailPath } from '../data/products';
+import { catalogProducts, productDetailPath } from '../data/products';
 import { productFamilies } from '../data/productLines';
-import { catalogLineTranslation } from '../data/catalogHierarchy';
+import { catalogLineTranslation, catalogLinesForProduct } from '../data/catalogHierarchy';
+import { josamPdfFor } from '../lib/productDocuments.mjs';
+import PdfLink from './PdfLink.astro';
+import { isCatalogProductVisible } from '../lib/catalogPresentation.mjs';
 
 interface Props {
   familySlug?: string;
@@ -10,15 +13,17 @@ interface Props {
 
 const { familySlug, lang = 'es' } = Astro.props as Props;
 const en = lang === 'en';
-const initialProducts = familySlug
-  ? listedCatalogProducts.filter((product) => product.familySlug === familySlug)
-  : listedCatalogProducts;
+const initialProducts = (familySlug
+  ? catalogProducts.filter((product) => product.familySlug === familySlug)
+  : catalogProducts).filter(isCatalogProductVisible).map((product) => !en && product.slug === 'catalogo-tecnologia-de-filtros-y-aire-comprimido-prevost'
+    ? { ...product, name: 'Technologia de filtros Sata y Filtros para Cabinas' }
+    : product);
 const activeFamily = familySlug ? productFamilies.find((family) => family.slug === familySlug) : undefined;
-const interests = Array.from(new Set(initialProducts.map((product) => product.catalogLine || product.interest || product.category)));
+const interests = Array.from(new Set(initialProducts.flatMap(catalogLinesForProduct)));
 const sublines = Array.from(new Set(initialProducts.map((product) => product.catalogSubline).filter(Boolean) as string[]));
 const sublineOptions = sublines.map((name) => ({
   name,
-  lines: Array.from(new Set(initialProducts.filter((product) => product.catalogSubline === name).map((product) => product.catalogLine || '')))
+  lines: Array.from(new Set(initialProducts.filter((product) => product.catalogSubline === name).flatMap(catalogLinesForProduct)))
 }));
 const patterns = Array.from(new Set(initialProducts.map((product) => product.sprayPattern || 'Standard')))
   .filter((value) => !['Standard', 'No aplica'].includes(value))
@@ -62,6 +67,10 @@ const englishSummary = (product: (typeof initialProducts)[number]) =>
   .product-card{min-height:420px;overflow:hidden;background:#fff;border:1px solid #dbe3ef;box-shadow:none;transition:.2s ease}
   .product-card:hover{transform:translateY(-3px);border-color:#070b2f}
   .product-card a{height:100%;display:flex;flex-direction:column;text-decoration:none;color:inherit}
+  .product-card.has-pdf{display:flex;flex-direction:column}
+  .product-card.has-pdf>.product-detail-link{height:auto;flex:1}
+  .product-pdf-action{display:flex;justify-content:flex-end;padding:0 14px 14px}
+  .product-pdf-action>a{height:68px;flex-direction:row}
   .product-image{height:260px;display:flex;align-items:center;justify-content:center;background:#f6f6f6;padding:20px}
   .product-image img{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain}
   .product-body{padding:20px;display:flex;flex:1;flex-direction:column}
@@ -89,7 +98,7 @@ const englishSummary = (product: (typeof initialProducts)[number]) =>
     <div class="section-head">
       <div>
         <div class="label">{en ? 'Product catalog' : 'Catálogo de productos'}</div>
-        <h2>{activeFamily ? (en ? `${catalogLineTranslation(activeFamily.shortTitle)} products` : `Productos de ${activeFamily.shortTitle}`) : en ? 'Complete Etapel catalog' : 'Catálogo completo Etapel'}</h2>
+        <h2>{activeFamily ? (en ? `${activeFamily.shortTitle} products` : `Productos de ${activeFamily.shortTitle}`) : en ? 'Complete Etapel catalog' : 'Catálogo completo Etapel'}</h2>
       </div>
       <p>{en ? 'Choose a product line or search by product and brand. Each card opens a detailed product page.' : 'Elige una línea de producto o busca por producto y marca. Cada tarjeta abre una ficha con galería, datos técnicos y recursos.'}</p>
     </div>
@@ -145,14 +154,14 @@ const englishSummary = (product: (typeof initialProducts)[number]) =>
         {initialProducts.map((product) => (
           <article
             data-catalog-card
-            data-interest={product.catalogLine || product.interest || product.category}
+            data-interest={catalogLinesForProduct(product).join('||')}
             data-subline={product.catalogSubline || ''}
             data-pattern={product.sprayPattern || 'Standard'}
             data-nozzle={product.nozzleTechnology || product.technology}
-            data-search={`${product.name} ${product.brand} ${product.category} ${product.catalogSection || ''} ${product.catalogLine || ''} ${product.catalogSubline || ''} ${product.technology} ${product.application} ${product.summary}`.toLowerCase()}
-            class="product-card"
+            data-search={`${product.name} ${product.brand} ${product.category} ${product.catalogSection || ''} ${catalogLinesForProduct(product).join(' ')} ${product.catalogSubline || ''} ${product.technology} ${product.application} ${product.summary}`.toLowerCase()}
+            class:list={['product-card', { 'has-pdf': Boolean(josamPdfFor(product)) }]}
           >
-            <a href={en ? `/en/product-lines/products/${product.slug}` : productDetailPath(product)}>
+            <a class="product-detail-link" href={en ? `/en/product-lines/products/${product.slug}` : productDetailPath(product)}>
               <div class="product-image">
                 <img src={product.image} alt={product.name} loading="lazy" />
               </div>
@@ -163,9 +172,10 @@ const englishSummary = (product: (typeof initialProducts)[number]) =>
                 </small>
                 <h3>{product.name}</h3>
                 <p>{en ? englishSummary(product) : product.summary}</p>
-                <span class="arrow">→</span>
+                {!josamPdfFor(product) && <span class="arrow">→</span>}
               </div>
             </a>
+            {josamPdfFor(product) && <div class="product-pdf-action"><PdfLink href={josamPdfFor(product)!.url} productName={product.name} /></div>}
           </article>
         ))}
       </div>
@@ -207,7 +217,7 @@ const englishSummary = (product: (typeof initialProducts)[number]) =>
 
       cards.forEach((card) => {
         const matches =
-          (!selectedInterest || card.dataset.interest === selectedInterest) &&
+          (!selectedInterest || card.dataset.interest.split('||').includes(selectedInterest)) &&
           (!sublineSelect?.value || card.dataset.subline === sublineSelect.value) &&
           (!patternSelect?.value || card.dataset.pattern === patternSelect.value) &&
           (!nozzleSelect?.value || card.dataset.nozzle === nozzleSelect.value) &&
