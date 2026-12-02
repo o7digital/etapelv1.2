@@ -4,7 +4,7 @@ import { productFamilies } from '../data/productLines';
 import { catalogLineTranslation, catalogLinesForProduct } from '../data/catalogHierarchy';
 import { josamPdfFor } from '../lib/productDocuments.mjs';
 import PdfLink from './PdfLink.astro';
-import { isCatalogProductVisible } from '../lib/catalogPresentation.mjs';
+import { topLevelCatalogProducts } from '../lib/catalogPresentation.mjs';
 
 interface Props {
   familySlug?: string;
@@ -13,9 +13,9 @@ interface Props {
 
 const { familySlug, lang = 'es' } = Astro.props as Props;
 const en = lang === 'en';
-const initialProducts = (familySlug
-  ? catalogProducts.filter((product) => product.familySlug === familySlug)
-  : catalogProducts).filter(isCatalogProductVisible).map((product) => !en && product.slug === 'catalogo-tecnologia-de-filtros-y-aire-comprimido-prevost'
+const initialProducts = topLevelCatalogProducts(catalogProducts)
+  .filter((product) => !familySlug || product.familySlug === familySlug)
+  .map((product) => !en && product.slug === 'catalogo-tecnologia-de-filtros-y-aire-comprimido-prevost'
     ? { ...product, name: 'Technologia de filtros Sata y Filtros para Cabinas' }
     : product);
 const activeFamily = familySlug ? productFamilies.find((family) => family.slug === familySlug) : undefined;

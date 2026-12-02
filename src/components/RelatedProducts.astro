@@ -1,5 +1,6 @@
 ---
 import { productDetailPath, type CatalogProduct } from '../data/products';
+import { boothModelsId } from '../lib/catalogPresentation.mjs';
 interface Props {
   products: CatalogProduct[];
   lang?: 'es' | 'en';
@@ -8,7 +9,7 @@ interface Props {
 const { products, lang = 'es', overview } = Astro.props;
 const en = lang === 'en';
 ---
-<section class="related" id={overview ? 'modelos-usi' : undefined} data-product-models={overview?.slug}>
+<section class="related" id={overview ? boothModelsId(overview) : undefined} data-product-models={overview?.slug}>
   <div class="container">
     <div class="section-head">
       <div>

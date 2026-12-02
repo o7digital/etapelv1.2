@@ -1,14 +1,29 @@
 export const isCatalogProductVisible = product => product.catalogVisible !== false;
-export const isUsiBoothOverview = product => product.slug === 'catalogo-cabinas-de-pintura-usi-italia';
+
+const boothGroups = [
+  { slug: 'catalogo-cabinas-de-pintura-usi-italia', brand: 'usi italia', sectionId: 'modelos-usi' },
+  { slug: 'catalogo-cabinas-de-pintura-millibar', brand: 'millibar', sectionId: 'modelos-millibar' },
+];
+
+export const boothModelsId = product => boothGroups.find(group => group.slug === product.slug)?.sectionId;
+
+const boothGroupForModel = product => boothGroups.find(group =>
+  product.slug !== group.slug && product.brand.trim().toLowerCase() === group.brand && (
+    product.catalogParentSlug === group.slug ||
+    (product.catalogLine || product.interest || product.category) === 'Cabinas de pintura'
+  )
+);
+
+export function topLevelCatalogProducts(products) {
+  const visible = products.filter(isCatalogProductVisible);
+  const visibleSlugs = new Set(visible.map(product => product.slug));
+  return visible.filter(product => !visibleSlugs.has(boothGroupForModel(product)?.slug));
+}
 
 export function relatedCatalogProducts(product, products) {
   const candidates = products.filter(item => item.slug !== product.slug && isCatalogProductVisible(item));
-  if (isUsiBoothOverview(product)) {
-    const brand = product.brand.trim().toLowerCase();
-    const line = product.catalogLine || product.interest || product.category;
-    return candidates.filter(item => item.brand.trim().toLowerCase() === brand && (
-      item.catalogParentSlug === product.slug || (item.catalogLine || item.interest || item.category) === line
-    ));
+  if (boothModelsId(product)) {
+    return candidates.filter(item => boothGroupForModel(item)?.slug === product.slug);
   }
   const overview = ['catalogo-scanner', 'catalogo-rampas-y-elevadores-eae'].includes(product.slug);
   return candidates

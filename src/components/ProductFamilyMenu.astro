@@ -4,7 +4,7 @@ import { isSataFinder, sataFinderUrl } from '../lib/sataParts.mjs';
 import { catalogProducts } from '../data/products';
 import { productFamilies, type ProductFamily } from '../data/productLines';
 import { catalogLinesForFamily, catalogLinesForProduct } from '../data/catalogHierarchy';
-import { isCatalogProductVisible } from '../lib/catalogPresentation.mjs';
+import { topLevelCatalogProducts } from '../lib/catalogPresentation.mjs';
 
 interface Props {
   family?: ProductFamily;
@@ -14,6 +14,7 @@ interface Props {
 const { family, lang = 'es' } = Astro.props as Props;
 const en = lang === 'en';
 const families = family ? [family] : productFamilies;
+const menuProducts = topLevelCatalogProducts(catalogProducts);
 const familyEnglish: Record<string, { title: string; description: string }> = {
   'pintura-y-aplicacion': { title: 'Paint & application', description: 'Professional paint application equipment, systems and accessories.' },
   'preparacion-y-acabado': { title: 'Preparation & finishing', description: 'Professional sanding, extraction, polishing and finishing systems.' },
@@ -31,8 +32,8 @@ const familyEnglish: Record<string, { title: string; description: string }> = {
 
 const groupsFor = (item: ProductFamily) => {
   return catalogLinesForFamily(item.slug).map((line) => {
-    const products = catalogProducts.filter(
-      (product) => isCatalogProductVisible(product) && product.familySlug === item.slug && catalogLinesForProduct(product).includes(line.name)
+    const products = menuProducts.filter(
+      (product) => product.familySlug === item.slug && catalogLinesForProduct(product).includes(line.name)
     );
     return {
       ...line,

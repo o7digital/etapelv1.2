@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {localCatalogProducts} from '../src/data/products.ts';
-import {isCatalogProductVisible,relatedCatalogProducts} from '../src/lib/catalogPresentation.mjs';
+import {isCatalogProductVisible,relatedCatalogProducts,topLevelCatalogProducts} from '../src/lib/catalogPresentation.mjs';
 import {validateRecord} from '../cms/model.mjs';
 
 const overview=localCatalogProducts.find(product=>product.slug==='catalogo-cabinas-de-pintura-usi-italia');
@@ -24,6 +24,31 @@ test('USI overview includes every visible USI booth and direct USI child once, w
  const products=[overview,...models,child,competitor,prep,hidden];
  assert.deepEqual(relatedCatalogProducts(overview,products).map(product=>product.slug),[...models,child].map(product=>product.slug));
  assert.equal(new Set(relatedCatalogProducts(overview,products).map(product=>product.slug)).size,7);
+});
+
+test('booth listings show only the two brand overviews while their models remain available inside each overview',()=>{
+ const millibar=localCatalogProducts.find(product=>product.slug==='catalogo-cabinas-de-pintura-millibar');
+ const usiModels=['ohmni','master','energo','he','open-booth','chronotech'].map(name=>({...overview,slug:'usi-'+name}));
+ const millibarModels=['2-0','lt','sd-line'].map(name=>({...millibar,slug:'millibar-'+name}));
+ const prep={...overview,slug:'usi-prep',catalogLine:'Zonas de preparación'};
+ const otherBrand={...overview,slug:'other-booth',brand:'Other brand'};
+ const products=[overview,millibar,...usiModels,...millibarModels,prep,otherBrand];
+ assert.deepEqual(topLevelCatalogProducts(products),[overview,millibar,prep,otherBrand]);
+ assert.deepEqual(relatedCatalogProducts(overview,products),usiModels);
+ assert.deepEqual(relatedCatalogProducts(millibar,products),millibarModels);
+ assert(usiModels.every(isCatalogProductVisible));
+ assert(millibarModels.every(isCatalogProductVisible));
+});
+
+test('grouping respects direct parent links and brand casing, and keeps models accessible when their overview is unavailable',()=>{
+ const millibar=localCatalogProducts.find(product=>product.slug==='catalogo-cabinas-de-pintura-millibar');
+ const child={...millibar,slug:'millibar-model',brand:' MILLIBAR ',catalogLine:'Otra línea',catalogParentSlug:millibar.slug};
+ const hidden={...child,slug:'millibar-hidden',catalogVisible:false};
+ const competitor={...child,slug:'usi-model',brand:'USI Italia'};
+ assert.deepEqual(topLevelCatalogProducts([millibar,child,hidden,competitor]),[millibar,competitor]);
+ assert.deepEqual(relatedCatalogProducts(millibar,[millibar,child,hidden,competitor]),[child]);
+ assert.deepEqual(topLevelCatalogProducts([child]),[child]);
+ assert.deepEqual(topLevelCatalogProducts([{...millibar,catalogVisible:false},child]),[child]);
 });
 
 test('CMS product visibility and parent grouping stay valid when products are edited',()=>{

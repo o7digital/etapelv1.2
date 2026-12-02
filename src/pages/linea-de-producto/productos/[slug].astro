@@ -10,7 +10,7 @@ import type { ProductDownload } from '../../../data/productTypes';
 import { josamPdfFor } from '../../../lib/productDocuments.mjs';
 import PdfLink from '../../../components/PdfLink.astro';
 import RelatedProducts from '../../../components/RelatedProducts.astro';
-import { isUsiBoothOverview, relatedCatalogProducts } from '../../../lib/catalogPresentation.mjs';
+import { boothModelsId, relatedCatalogProducts } from '../../../lib/catalogPresentation.mjs';
 
 export function getStaticPaths() {
   return catalogProducts.map((product) => ({ params: { slug: product.slug }, props: { product } }));
@@ -85,7 +85,7 @@ const displaySpecs = en
 const family = productFamilies.find((item) => item.slug === product.familySlug);
 const familyTitle = en ? productArea.replace(/^./, (letter) => letter.toUpperCase()) : family?.shortTitle;
 const isBoothFilter = product.catalogSubline === 'Filtros para cabina';
-const usiOverview = isUsiBoothOverview(product);
+const modelsId = boothModelsId(product);
 const relatedProducts = relatedCatalogProducts(product, catalogProducts);
 const productDownloads = product.downloads || ['Ficha técnica', 'Manual de operación'];
 const josamPdf = josamPdfFor(product);
@@ -129,7 +129,7 @@ const structuredData = [{
           <h1>{product.name}</h1>
           <p>{displaySummary}</p>
           <div class="hero-actions">
-            <a class="btn orange" href={usiOverview ? '#modelos-usi' : isBoothFilter ? '#cotizar-filtros' : en ? '/en/contact#contact-form' : '/contacto#formulario-contacto'}>{usiOverview ? (en ? 'View products' : 'Ver productos') : isBoothFilter ? (en ? 'Request a quote' : 'Cotizar filtros') : en ? 'Ask now' : 'Pregunte ahora'}</a>
+            <a class="btn orange" href={modelsId ? `#${modelsId}` : isBoothFilter ? '#cotizar-filtros' : en ? '/en/contact#contact-form' : '/contacto#formulario-contacto'}>{modelsId ? (en ? 'View products' : 'Ver productos') : isBoothFilter ? (en ? 'Request a quote' : 'Cotizar filtros') : en ? 'Ask now' : 'Pregunte ahora'}</a>
             {family && <a class="btn outline" href={en ? '/en/product-lines#product-catalog' : `${family.href}#catalogo-productos`}>{en ? 'Back to catalog' : 'Volver al catálogo'}</a>}
             {josamPdf && <PdfLink href={josamPdf.url} productName={product.name} />}
           </div>
@@ -138,7 +138,7 @@ const structuredData = [{
       </div>
     </section>
 
-    {usiOverview && relatedProducts.length > 0 && <RelatedProducts products={relatedProducts} lang={lang} overview={product} />}
+    {modelsId && relatedProducts.length > 0 && <RelatedProducts products={relatedProducts} lang={lang} overview={product} />}
 
     <section>
       <div class="container">
@@ -238,7 +238,7 @@ const structuredData = [{
 
     {isBoothFilter && <CabinFilterQuote productName={product.name} lang={lang} />}
 
-    {!usiOverview && relatedProducts.length > 0 && <RelatedProducts products={relatedProducts} lang={lang} />}
+    {!modelsId && relatedProducts.length > 0 && <RelatedProducts products={relatedProducts} lang={lang} />}
 
   </main>
 </SiteLayout>
