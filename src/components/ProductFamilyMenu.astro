@@ -4,7 +4,7 @@ import { isSataFinder, sataFinderUrl } from '../lib/sataParts.mjs';
 import { catalogProducts } from '../data/products';
 import { productFamilies, type ProductFamily } from '../data/productLines';
 import { catalogLinesForFamily, catalogLinesForProduct } from '../data/catalogHierarchy';
-import { topLevelCatalogProducts } from '../lib/catalogPresentation.mjs';
+import { denairCompressor, topLevelCatalogProducts } from '../lib/catalogPresentation.mjs';
 
 interface Props {
   family?: ProductFamily;
@@ -87,9 +87,10 @@ const sectionsFor = (item: ProductFamily) => {
                     <small>{en ? 'Product line' : 'Línea de producto'}</small>
                     <h3>{en ? group.nameEn : group.displayName}</h3>
                     {group.sublines.length > 0 && <p class="line-sublines">{group.sublines.map((subline) => en ? subline.nameEn : subline.name).join(' · ')}</p>}
+                    {group.externalHref === denairCompressor.url && <p class="line-sublines">{en ? denairCompressor.powerLabelEn : denairCompressor.powerLabel}</p>}
                     <span>
                       {group.externalHref
-                        ? (en ? 'Open finder' : 'Abrir buscador')
+                        ? isSataFinder(group.externalHref) ? (en ? 'Open finder' : 'Abrir buscador') : (en ? 'View products' : 'Ver productos')
                         : group.contactOnly
                           ? (en ? 'Contact us' : 'Contáctanos')
                           : `${group.products.length} ${en ? (group.products.length === 1 ? 'product' : 'products') : (group.products.length === 1 ? 'producto' : 'productos')}`}

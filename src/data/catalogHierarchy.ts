@@ -1,4 +1,5 @@
 import type { CatalogProduct } from './productTypes';
+import { denairCompressor } from '../lib/catalogPresentation.mjs';
 
 export type CatalogFamilySlug = string;
 
@@ -27,7 +28,7 @@ export const catalogHierarchy: CatalogLineDefinition[] = [
   { familySlug: 'equipo-mayor', section: 'Enderezado de carrocería', sectionEn: 'Body straightening', name: 'Accesorios Car-O-Liner', nameEn: 'Car-O-Liner accessories', sublines: children(['Mordazas de chasis', 'Chassis clamps'], ['EVO 1, 2 y 3', 'EVO 1, 2 and 3'], ['GYS 10T PRO', 'GYS 10T PRO']) },
   { familySlug: 'equipo-mayor', section: 'Enderezado de carrocería', sectionEn: 'Body straightening', name: 'Alineación y enderezado de vehículos pesados', nameEn: 'Heavy-vehicle alignment and straightening', sublines: children(['Cam-Aligner', 'Cam-Aligner'], ['Frame Press', 'Frame Press'], ['Inductor de calor', 'Heat inductor']) },
   { familySlug: 'equipo-mayor', section: 'Aire comprimido', sectionEn: 'Compressed air', name: 'Líneas de aire comprimido', nameEn: 'Compressed-air lines', sublines: children(['Prevost', 'Prevost']) },
-  { familySlug: 'equipo-mayor', section: 'Aire comprimido', sectionEn: 'Compressed air', name: 'Compresores Denair', nameEn: 'Denair compressors', sublines: children(['Compresor con secador integrado', 'Compressor with integrated dryer']) },
+  { familySlug: 'equipo-mayor', section: 'Aire comprimido', sectionEn: 'Compressed air', name: 'Compresores Denair', nameEn: 'Denair compressors', sublines: children(['Compresor con secador integrado', 'Compressor with integrated dryer']), externalHref: denairCompressor.url },
   { familySlug: 'equipo-mayor', section: 'Mecánica', sectionEn: 'Mechanical service', name: 'Rampas y elevadores EAE', nameEn: 'EAE lifts', sublines: children(['EAE', 'EAE']) },
   { familySlug: 'equipo-mayor', section: 'Mecánica', sectionEn: 'Mechanical service', name: 'Alineadoras', nameEn: 'Wheel aligners', sublines: children(['Hofmann', 'Hofmann']) },
   { familySlug: 'equipo-mayor', section: 'Mecánica', sectionEn: 'Mechanical service', name: 'Desmontadoras', nameEn: 'Tire changers', sublines: children(['Bright', 'Bright']) },

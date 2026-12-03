@@ -1,5 +1,14 @@
 export const isCatalogProductVisible = product => product.catalogVisible !== false;
 
+export const denairCompressor = {
+  slug: 'catalogo-compresor-de-tornillo-denair-con-secador-integrado',
+  url: 'https://es.denair.net/VSD_air_compressor/standard_VSD_air_compressor.html',
+  powerLabel: 'Caballaje: 15, 20 y 25 HP',
+  powerLabelEn: 'Power: 15, 20 and 25 HP',
+};
+
+export const catalogExternalLink = product => product.slug === denairCompressor.slug ? denairCompressor.url : undefined;
+
 const boothGroups = [
   { slug: 'catalogo-cabinas-de-pintura-usi-italia', brand: 'usi italia', sectionId: 'modelos-usi' },
   { slug: 'catalogo-cabinas-de-pintura-millibar', brand: 'millibar', sectionId: 'modelos-millibar' },

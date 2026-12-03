@@ -4,7 +4,7 @@ import { productFamilies } from '../data/productLines';
 import { catalogLineTranslation, catalogLinesForProduct } from '../data/catalogHierarchy';
 import { josamPdfFor } from '../lib/productDocuments.mjs';
 import PdfLink from './PdfLink.astro';
-import { topLevelCatalogProducts } from '../lib/catalogPresentation.mjs';
+import { catalogExternalLink, denairCompressor, topLevelCatalogProducts } from '../lib/catalogPresentation.mjs';
 
 interface Props {
   familySlug?: string;
@@ -161,7 +161,7 @@ const englishSummary = (product: (typeof initialProducts)[number]) =>
             data-search={`${product.name} ${product.brand} ${product.category} ${product.catalogSection || ''} ${catalogLinesForProduct(product).join(' ')} ${product.catalogSubline || ''} ${product.technology} ${product.application} ${product.summary}`.toLowerCase()}
             class:list={['product-card', { 'has-pdf': Boolean(josamPdfFor(product)) }]}
           >
-            <a class="product-detail-link" href={en ? `/en/product-lines/products/${product.slug}` : productDetailPath(product)}>
+            <a class="product-detail-link" href={catalogExternalLink(product) || (en ? `/en/product-lines/products/${product.slug}` : productDetailPath(product))}>
               <div class="product-image">
                 <img src={product.image} alt={product.name} loading="lazy" />
               </div>
@@ -172,6 +172,7 @@ const englishSummary = (product: (typeof initialProducts)[number]) =>
                 </small>
                 <h3>{product.name}</h3>
                 <p>{en ? englishSummary(product) : product.summary}</p>
+                {product.slug === denairCompressor.slug && <p><strong>{en ? denairCompressor.powerLabelEn : denairCompressor.powerLabel}</strong></p>}
                 {!josamPdfFor(product) && <span class="arrow">→</span>}
               </div>
             </a>
