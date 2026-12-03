@@ -943,18 +943,26 @@ const clientCatalogSeeds: ClientCatalogSeed[] = [
   },
   {
     "slug": "sistemas-de-traccion-para-enderezado",
-    "name": "Sistemas de traccion para enderezado",
-    "brand": "TELWIN",
+    "name": "AIRFIX DRAW ALIGNER",
+    "brand": "GYS",
     "familySlug": "soldadura-y-enderezado",
     "division": "Desabollo de carroceria",
     "category": "Desabollo de carroceria auto y SUV",
-    "sourceUrl": "https://www.telwin.com/intl/es/productos/sistemas-smart-repair/804930",
-    "image": "/images/products/verified/catalogo-sistemas-de-traccion-para-enderezado.webp",
-    "specs": [],
+    "sourceUrl": "https://www.gys.fr/prod-077379-K723/_K723/AIRFIX/it?lang=it",
+    "image": "/images/products/client-catalog/gys-airfix-draw-aligner.webp",
+    "summary": "Columna de tracción GYS AIRFIX DRAW ALIGNER para desabollado de carrocerías con fijación por vacío.",
+    "description": "AIRFIX DRAW ALIGNER de GYS es una columna de tracción para desabollado de carrocerías. Se fija al suelo por vacío mediante aire comprimido y permite ajustar la altura de tracción sin herramientas.",
+    "specs": [
+      { "label": "Referencia", "value": "077379" },
+      { "label": "Fuerza de tracción", "value": "350 kg" },
+      { "label": "Altura máxima de tracción", "value": "1.30 m" },
+      { "label": "Presión de aire", "value": "5–8 bar" },
+      { "label": "Peso", "value": "31 kg" }
+    ],
     "downloads": [
       {
         "label": "Información del fabricante",
-        "url": "https://www.telwin.com/intl/es/productos/sistemas-smart-repair/804930"
+        "url": "https://www.gys.fr/prod-077379-K723/_K723/AIRFIX/it?lang=it"
       }
     ]
   },

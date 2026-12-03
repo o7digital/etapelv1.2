@@ -1,6 +1,17 @@
 {
   "locale": "en",
   "translations": {
+    "AIRFIX DRAW ALIGNER | Catálogo Etapel": "AIRFIX DRAW ALIGNER | Etapel Catalog",
+    "Columna de tracción GYS AIRFIX DRAW ALIGNER para desabollado de carrocerías con fijación por vacío.": "GYS AIRFIX DRAW ALIGNER dent-pulling tower with vacuum anchoring for vehicle body repair.",
+    "AIRFIX DRAW ALIGNER": "AIRFIX DRAW ALIGNER",
+    "AIRFIX DRAW ALIGNER de GYS es una columna de tracción para desabollado de carrocerías. Se fija al suelo por vacío mediante aire comprimido y permite ajustar la altura de tracción sin herramientas.": "The GYS AIRFIX DRAW ALIGNER is a pulling tower for vehicle dent repair. Compressed air creates a vacuum to anchor it to the floor, and the pulling height adjusts without tools.",
+    "Fuerza de tracción": "Pulling force",
+    "350 kg": "350 kg",
+    "Altura máxima de tracción": "Maximum pulling height",
+    "1.30 m": "1.30 m",
+    "Presión de aire": "Air pressure",
+    "5–8 bar": "5–8 bar",
+    "31 kg": "31 kg",
     "-10 °C": "-10 °C",
     "-20 °C": "-20 °C",
     ", en California 167, Col. Parque San Andrés, CDMX C.P. 04040 México, Ciudad de México, o que nos envíe un correo a": ", in California 167, Col. Parque San Andrés, Mexico City C.P. 04040 Mexico, Mexico City, or send us an email to",
