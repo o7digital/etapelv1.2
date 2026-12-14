@@ -14,10 +14,7 @@ interface Props {
 const { familySlug, lang = 'es' } = Astro.props as Props;
 const en = lang === 'en';
 const initialProducts = topLevelCatalogProducts(catalogProducts)
-  .filter((product) => !familySlug || product.familySlug === familySlug)
-  .map((product) => !en && product.slug === 'catalogo-tecnologia-de-filtros-y-aire-comprimido-prevost'
-    ? { ...product, name: 'Technologia de filtros Sata y Filtros para Cabinas' }
-    : product);
+  .filter((product) => !familySlug || product.familySlug === familySlug);
 const activeFamily = familySlug ? productFamilies.find((family) => family.slug === familySlug) : undefined;
 const interests = Array.from(new Set(initialProducts.flatMap(catalogLinesForProduct)));
 const sublines = Array.from(new Set(initialProducts.map((product) => product.catalogSubline).filter(Boolean) as string[]));

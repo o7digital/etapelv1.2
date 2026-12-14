@@ -15,6 +15,15 @@ test('the retired generic booth is hidden from catalogues and suggestions while 
  assert.equal(isCatalogProductVisible(overview),true);
 });
 
+test('catalogues hide the Prevost filtration card and keep the Prevost air network',()=>{
+ const filtration=localCatalogProducts.find(product=>product.slug==='catalogo-tecnologia-de-filtros-y-aire-comprimido-prevost');
+ const airNetwork=localCatalogProducts.find(product=>product.slug==='catalogo-redes-aire-comprimido');
+ assert(filtration);
+ assert(airNetwork);
+ assert.deepEqual(topLevelCatalogProducts([{...filtration,catalogVisible:true},airNetwork]),[airNetwork]);
+ assert(!relatedCatalogProducts({...filtration,slug:'another-filter'},[filtration]).includes(filtration));
+});
+
 test('USI overview includes every visible USI booth and direct USI child once, without a four-card cap or competing brands',()=>{
  const models=['ohmni','master','energo','he','open-booth','chronotech'].map(name=>({...overview,slug:'usi-'+name,catalogParentSlug:overview.slug}));
  const child={...overview,slug:'usi-additional-model',catalogParentSlug:overview.slug,catalogLine:'Nueva tecnología USI'};

@@ -1,4 +1,5 @@
-export const isCatalogProductVisible = product => product.catalogVisible !== false;
+export const isCatalogProductVisible = product =>
+  product.catalogVisible !== false && product.slug !== 'catalogo-tecnologia-de-filtros-y-aire-comprimido-prevost';
 
 export const denairCompressor = {
   slug: 'catalogo-compresor-de-tornillo-denair-con-secador-integrado',
