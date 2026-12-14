@@ -86,8 +86,13 @@ const family = productFamilies.find((item) => item.slug === product.familySlug);
 const familyTitle = en ? productArea.replace(/^./, (letter) => letter.toUpperCase()) : family?.shortTitle;
 const isBoothFilter = product.catalogSubline === 'Filtros para cabina';
 const isPrevostNetwork = product.slug === prevostAirNetwork.slug;
+const showPrevostBanner = isPrevostNetwork && product.image === prevostAirNetwork.image;
+const showGallery = !showPrevostBanner || product.gallery.length > 1;
 const prevostQuoteLabel = en ? 'Request a Prevost air network quote' : 'Cotiza tu red de aire comprimido Prevost';
 const contactHref = en ? '/en/contact#contact-form' : '/contacto#formulario-contacto';
+const familyCatalogHref = family && (isPrevostNetwork
+  ? `${en ? `/en/product-lines/${family.slug}` : family.href}?tipo=${encodeURIComponent(product.catalogLine || product.category)}#${en ? 'product-catalog' : 'catalogo-productos'}`
+  : en ? '/en/product-lines#product-catalog' : `${family.href}#catalogo-productos`);
 const modelsId = boothModelsId(product);
 const relatedProducts = relatedCatalogProducts(product, catalogProducts);
 const productDownloads = product.downloads || ['Ficha técnica', 'Manual de operación'];
@@ -124,20 +129,28 @@ const structuredData = [{
 <SiteLayout title={`${product.name} | ${en ? 'Etapel Catalog' : 'Catálogo Etapel'}`} description={displaySummary} lang={lang} image={product.image} breadcrumbs={breadcrumbs} structuredData={structuredData} keywordProduct={keywordProduct}>
   <main data-product-detail>
     <div hidden data-highlight-slides>{displaySlides.map(slide => <span data-highlight-slide>{slide}</span>)}</div>
-    <section class="page-hero">
+    <section class:list={['page-hero', { 'page-hero-prevost': showPrevostBanner }]}>
       <div class="page-hero-inner">
         <div>
           <Breadcrumbs items={breadcrumbs} lang={lang} />
-          <span class="eyebrow"><span class="dot"></span> {product.brand ? `${product.brand} / ` : ''}{familyTitle}</span>
+          {!showPrevostBanner && <span class="eyebrow"><span class="dot"></span> {product.brand ? `${product.brand} / ` : ''}{familyTitle}</span>}
           <h1>{product.name}</h1>
-          <p>{displaySummary}</p>
-          <div class="hero-actions">
-            <a class="btn orange" href={modelsId ? `#${modelsId}` : isBoothFilter ? '#cotizar-filtros' : contactHref} data-olivia-prevost={isPrevostNetwork ? 'true' : undefined} aria-haspopup={isPrevostNetwork ? 'dialog' : undefined}>{modelsId ? (en ? 'View products' : 'Ver productos') : isBoothFilter ? (en ? 'Request a quote' : 'Cotizar filtros') : isPrevostNetwork ? prevostQuoteLabel : en ? 'Ask now' : 'Pregunte ahora'}</a>
-            {family && <a class="btn outline" href={en ? '/en/product-lines#product-catalog' : `${family.href}#catalogo-productos`}>{en ? 'Back to catalog' : 'Volver al catálogo'}</a>}
-            {josamPdf && <PdfLink href={josamPdf.url} productName={product.name} />}
-          </div>
+          {!showPrevostBanner && <>
+            <p>{displaySummary}</p>
+            <div class="hero-actions">
+              <a class="btn orange" href={modelsId ? `#${modelsId}` : isBoothFilter ? '#cotizar-filtros' : contactHref} data-olivia-prevost={isPrevostNetwork ? 'true' : undefined} aria-haspopup={isPrevostNetwork ? 'dialog' : undefined}>{modelsId ? (en ? 'View products' : 'Ver productos') : isBoothFilter ? (en ? 'Request a quote' : 'Cotizar filtros') : isPrevostNetwork ? prevostQuoteLabel : en ? 'Ask now' : 'Pregunte ahora'}</a>
+              {familyCatalogHref && <a class="btn outline" href={familyCatalogHref}>{en ? 'Back to catalog' : 'Volver al catálogo'}</a>}
+              {josamPdf && <PdfLink href={josamPdf.url} productName={product.name} />}
+            </div>
+          </>}
         </div>
-        <div class="hero-panel"><img src={product.image} alt={product.name} /></div>
+        {showPrevostBanner ? <>
+          <div class="prevost-banner">
+            <img src={product.image} width="1600" height="900" alt={product.name} />
+            <a class="prevost-banner-quote" href={contactHref} data-olivia-prevost="true" aria-haspopup="dialog" aria-label={prevostQuoteLabel}></a>
+          </div>
+          {familyCatalogHref && <div><a class="btn outline" href={familyCatalogHref}>{en ? 'Back to catalog' : 'Volver al catálogo'}</a></div>}
+        </> : <div class="hero-panel"><img src={product.image} alt={product.name} /></div>}
       </div>
     </section>
 
@@ -145,15 +158,10 @@ const structuredData = [{
 
     <section>
       <div class="container">
-        <div class="detail-grid">
-          <div class="gallery-box">
-            <div class:list={['gallery-main', { 'prevost-quote-gallery': isPrevostNetwork }]}>
-              {isPrevostNetwork ? (
-                <a class="prevost-quote-link" href={contactHref} data-olivia-prevost="true" aria-haspopup="dialog">
-                  <img src={product.gallery[0] || product.image} alt={product.name} data-gallery-main />
-                  <span>{prevostQuoteLabel} <span aria-hidden="true">→</span></span>
-                </a>
-              ) : <img src={product.gallery[0] || product.image} alt={product.name} data-gallery-main />}
+        <div class:list={['detail-grid', { 'detail-grid-text': !showGallery }]}>
+          {showGallery && <div class="gallery-box">
+            <div class="gallery-main">
+              <img src={product.gallery[0] || product.image} alt={product.name} data-gallery-main />
             </div>
             <div class="thumbs">
               {product.gallery.map((image, index) => (
@@ -162,7 +170,7 @@ const structuredData = [{
                 </button>
               ))}
             </div>
-          </div>
+          </div>}
 
           <div class="detail-copy">
             <div class="badges">{product.badges.map((badge) => <span class="badge">{tr(badge)}</span>)}</div>
@@ -252,11 +260,15 @@ const structuredData = [{
 </SiteLayout>
 
 <style>
-  .prevost-quote-gallery { min-height: 0; }
-  .prevost-quote-link { display: grid; justify-items: center; gap: 16px; width: 100%; }
-  .prevost-quote-link img { display: block; width: 100%; height: auto; }
-  .prevost-quote-link > span { padding: 12px 20px; border-radius: 999px; background: #005b9c; color: white; font-weight: 700; text-align: center; }
-  .prevost-quote-link:hover > span { background: #074777; }
+  .page-hero-prevost .page-hero-inner { grid-template-columns: minmax(0, 1fr); gap: 22px; padding-block: clamp(26px, 4vw, 48px); }
+  .page-hero-prevost h1 { margin: 12px 0 0; font-size: clamp(32px, 5vw, 48px); }
+  .prevost-banner { position: relative; background: white; }
+  .prevost-banner img { display: block; width: 100%; height: auto; }
+  /* Align the link with the blue quote button in the original 1600 × 900 artwork. */
+  .prevost-banner-quote { position: absolute; inset-inline: 24%; top: 80.6%; height: max(8.2%, 44px); transform: translateY(-50%); border-radius: 999px; }
+  .prevost-banner-quote:hover { background: rgb(255 255 255 / 14%); }
+  .prevost-banner-quote:focus-visible { outline: 3px solid #f58220; outline-offset: 2px; }
+  .detail-grid-text { grid-template-columns: minmax(0, 1fr); }
 </style>
 
 <script>
