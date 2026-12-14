@@ -1,7 +1,7 @@
 ---
 import { languagePath } from '../lib/languageRoutes.mjs';
 import { isSataFinder, sataFinderUrl } from '../lib/sataParts.mjs';
-import { catalogProducts } from '../data/products';
+import { catalogProducts, productDetailPath } from '../data/products';
 import { productFamilies, type ProductFamily } from '../data/productLines';
 import { catalogLinesForFamily, catalogLinesForProduct } from '../data/catalogHierarchy';
 import { denairCompressor, hasPrevostQuoteBanner, prevostAirNetwork, topLevelCatalogProducts } from '../lib/catalogPresentation.mjs';
@@ -41,6 +41,7 @@ const groupsFor = (item: ProductFamily) => {
         ? 'Tecnología de filtros SATA y filtros para cabinas'
         : line.name,
       products,
+      compressor: products.find((product) => product.slug === denairCompressor.slug),
       image: products.find((product) => product.image)?.image || item.image
     };
   });
@@ -49,6 +50,10 @@ const groupsFor = (item: ProductFamily) => {
 const lineHref = (group: ReturnType<typeof groupsFor>[number], item?: ProductFamily) => {
   if (group.externalHref) return isSataFinder(group.externalHref) ? sataFinderUrl(lang) : group.externalHref;
   if (group.contactOnly) return en ? '/en/contact#contact-form' : '/contacto#formulario-contacto';
+  if (group.compressor) {
+    const path = productDetailPath(group.compressor);
+    return en ? languagePath(path) : path;
+  }
   if (item?.slug === prevostAirNetwork.familySlug && group.name === prevostAirNetwork.line && group.products.some(hasPrevostQuoteBanner)) {
     const familyHref = en ? languagePath(item.href) : item.href;
     return `${familyHref}?tipo=${encodeURIComponent(group.name)}#${prevostAirNetwork.bannerId}`;
@@ -91,9 +96,9 @@ const sectionsFor = (item: ProductFamily) => {
                     <small>{en ? 'Product line' : 'Línea de producto'}</small>
                     <h3>{en ? group.nameEn : group.displayName}</h3>
                     {group.sublines.length > 0 && <p class="line-sublines">{group.sublines.map((subline) => en ? subline.nameEn : subline.name).join(' · ')}</p>}
-                    {group.externalHref === denairCompressor.url && <p class="line-sublines">{en ? denairCompressor.powerLabelEn : denairCompressor.powerLabel}</p>}
+                    {group.compressor && <p class="line-sublines">{en ? denairCompressor.powerLabelEn : denairCompressor.powerLabel}</p>}
                     <span>
-                      {group.externalHref
+                      {group.externalHref || group.compressor
                         ? isSataFinder(group.externalHref) ? (en ? 'Open finder' : 'Abrir buscador') : (en ? 'View products' : 'Ver productos')
                         : group.contactOnly
                           ? (en ? 'Contact us' : 'Contáctanos')

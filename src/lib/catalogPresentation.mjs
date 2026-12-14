@@ -23,8 +23,6 @@ export const prevostAirNetwork = {
 export const hasPrevostQuoteBanner = product =>
   product.slug === prevostAirNetwork.slug && product.image === prevostAirNetwork.image;
 
-export const catalogExternalLink = product => product.slug === denairCompressor.slug ? denairCompressor.url : undefined;
-
 const boothGroups = [
   { slug: 'catalogo-cabinas-de-pintura-usi-italia', brand: 'usi italia', sectionId: 'modelos-usi' },
   { slug: 'catalogo-cabinas-de-pintura-millibar', brand: 'millibar', sectionId: 'modelos-millibar' },

@@ -1854,7 +1854,7 @@ const clientCatalogSeeds: ClientCatalogSeed[] = [
         "value": "DVA-11: 1.00–1.66 m³/min · DVA-15: 1.52–2.53 m³/min · DVA-18: 2.18–3.63 m³/min"
       }
     ],
-    "downloads": [{ "label": "Ficha del fabricante", "url": denairCompressor.url }]
+    "downloads": []
   },
   {
     "slug": "deltron-nxt",

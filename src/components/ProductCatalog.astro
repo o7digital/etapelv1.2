@@ -5,7 +5,7 @@ import { catalogLineTranslation, catalogLinesForProduct } from '../data/catalogH
 import { josamPdfFor } from '../lib/productDocuments.mjs';
 import PdfLink from './PdfLink.astro';
 import PrevostQuoteBanner from './PrevostQuoteBanner.astro';
-import { catalogExternalLink, denairCompressor, hasPrevostQuoteBanner, prevostAirNetwork, topLevelCatalogProducts } from '../lib/catalogPresentation.mjs';
+import { denairCompressor, hasPrevostQuoteBanner, prevostAirNetwork, topLevelCatalogProducts } from '../lib/catalogPresentation.mjs';
 
 interface Props {
   familySlug?: string;
@@ -71,8 +71,6 @@ const englishSummary = (product: (typeof initialProducts)[number]) =>
   .product-card.has-product-action>.product-detail-link{height:auto;flex:1}
   .product-pdf-action{display:flex;justify-content:flex-end;padding:0 14px 14px}
   .product-pdf-action>a{height:68px;flex-direction:row}
-  .product-card>.product-specifications-link{height:auto;align-self:flex-start;margin:0 20px 20px;padding:8px 12px;border:1px solid #dbe3ef;color:#070b2f;font-size:14px;font-weight:800}
-  .product-card>.product-specifications-link:hover{border-color:#070b2f}
   .product-image{height:260px;display:flex;align-items:center;justify-content:center;background:#f6f6f6;padding:20px}
   .product-image img{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain}
   .product-body{padding:20px;display:flex;flex:1;flex-direction:column}
@@ -164,13 +162,13 @@ const englishSummary = (product: (typeof initialProducts)[number]) =>
             data-pattern={product.sprayPattern || 'Standard'}
             data-nozzle={product.nozzleTechnology || product.technology}
             data-search={`${product.name} ${product.brand} ${product.category} ${product.catalogSection || ''} ${catalogLinesForProduct(product).join(' ')} ${product.catalogSubline || ''} ${product.technology} ${product.application} ${product.summary}`.toLowerCase()}
-            class:list={[showPrevostBanner ? 'catalog-prevost-banner' : 'product-card', { 'has-product-action': Boolean(josamPdfFor(product) || catalogExternalLink(product)) }]}
+            class:list={[showPrevostBanner ? 'catalog-prevost-banner' : 'product-card', { 'has-product-action': Boolean(josamPdfFor(product)) }]}
           >
             {showPrevostBanner ? <>
               <PrevostQuoteBanner productName={product.name} lang={lang} />
               <a class="btn outline-dark" href={detailHref}>{en ? 'Etapel product sheet' : 'Ficha Etapel'}</a>
             </> : <>
-              <a class="product-detail-link" href={catalogExternalLink(product) || detailHref}>
+              <a class="product-detail-link" href={detailHref}>
                 <div class="product-image">
                   <img src={product.image} alt={product.name} loading="lazy" />
                 </div>
@@ -185,11 +183,6 @@ const englishSummary = (product: (typeof initialProducts)[number]) =>
                   {!josamPdfFor(product) && <span class="arrow">→</span>}
                 </div>
               </a>
-              {product.slug === denairCompressor.slug && (
-                <a class="product-specifications-link" href={detailHref}>
-                  {en ? 'Etapel product sheet' : 'Ficha Etapel'}
-                </a>
-              )}
               {josamPdfFor(product) && <div class="product-pdf-action"><PdfLink href={josamPdfFor(product)!.url} productName={product.name} /></div>}
             </>}
           </article>;

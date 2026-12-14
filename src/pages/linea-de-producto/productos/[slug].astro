@@ -11,7 +11,7 @@ import { josamPdfFor } from '../../../lib/productDocuments.mjs';
 import PdfLink from '../../../components/PdfLink.astro';
 import RelatedProducts from '../../../components/RelatedProducts.astro';
 import PrevostQuoteBanner from '../../../components/PrevostQuoteBanner.astro';
-import { boothModelsId, hasPrevostQuoteBanner, prevostAirNetwork, relatedCatalogProducts } from '../../../lib/catalogPresentation.mjs';
+import { boothModelsId, denairCompressor, hasPrevostQuoteBanner, prevostAirNetwork, relatedCatalogProducts } from '../../../lib/catalogPresentation.mjs';
 
 export function getStaticPaths() {
   return catalogProducts.map((product) => ({ params: { slug: product.slug }, props: { product } }));
@@ -87,21 +87,23 @@ const family = productFamilies.find((item) => item.slug === product.familySlug);
 const familyTitle = en ? productArea.replace(/^./, (letter) => letter.toUpperCase()) : family?.shortTitle;
 const isBoothFilter = product.catalogSubline === 'Filtros para cabina';
 const isPrevostNetwork = product.slug === prevostAirNetwork.slug;
+const isDenairCompressor = product.slug === denairCompressor.slug;
 const showPrevostBanner = hasPrevostQuoteBanner(product);
 const showGallery = !showPrevostBanner || product.gallery.length > 1;
 const prevostQuoteLabel = en ? 'Request a Prevost air network quote' : 'Cotiza tu red de aire comprimido Prevost';
 const contactHref = en ? '/en/contact#contact-form' : '/contacto#formulario-contacto';
-const familyCatalogHref = family && (isPrevostNetwork
+const familyCatalogHref = family && ((isPrevostNetwork || isDenairCompressor)
   ? `${en ? `/en/product-lines/${family.slug}` : family.href}?tipo=${encodeURIComponent(product.catalogLine || product.category)}#${en ? 'product-catalog' : 'catalogo-productos'}`
   : en ? '/en/product-lines#product-catalog' : `${family.href}#catalogo-productos`);
 const modelsId = boothModelsId(product);
 const relatedProducts = relatedCatalogProducts(product, catalogProducts);
 const productDownloads = product.downloads || ['Ficha técnica', 'Manual de operación'];
 const josamPdf = josamPdfFor(product);
+const showDownloads = !josamPdf && (!isDenairCompressor || productDownloads.length > 0);
 const detailTabs = [
   { panel: 'panel-0', label: en ? 'Description' : 'Descripción' },
   { panel: 'panel-1', label: en ? 'Technical data' : 'Datos técnicos' },
-  ...(!josamPdf ? [{ panel: 'panel-2', label: en ? 'Downloads' : 'Descargas' }] : []),
+  ...(showDownloads ? [{ panel: 'panel-2', label: en ? 'Downloads' : 'Descargas' }] : []),
   { panel: 'panel-3', label: en ? 'Spare parts' : 'Piezas de recambio' },
 ];
 const keywordProduct = { name: product.name, brand: product.brand, familySlug: product.familySlug, catalogLine: product.catalogLine, catalogSubline: product.catalogSubline };
@@ -230,7 +232,7 @@ const structuredData = [{
           </dl>
         </div>
 
-        {!josamPdf && <div class="hidden" data-detail-panel id="panel-2">
+        {showDownloads && <div class="hidden" data-detail-panel id="panel-2">
           <div class="catalog-grid" style="margin-top:24px">
             {productDownloads.map((download) => (
               <a class="detail-panel" style="padding:22px;font-weight:900;color:var(--navy)" href={getDownloadHref(download)} target={isLinkedDownload(download) ? '_blank' : undefined} rel={isLinkedDownload(download) ? 'noopener noreferrer' : undefined}>

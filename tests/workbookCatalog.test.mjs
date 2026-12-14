@@ -5,6 +5,7 @@ import { catalogLinesForFamily, catalogLinesForProduct } from '../src/data/catal
 import { validateRecord } from '../cms/model.mjs';
 import { workbookAdditionalProducts, workbookProductPatches } from '../src/data/workbookProducts.ts';
 import { localProductFamilies } from '../src/data/productLines.ts';
+import { denairCompressor } from '../src/lib/catalogPresentation.mjs';
 
 test('red workbook references have individual product pages in their intended families', () => {
   const rows = [
@@ -63,7 +64,9 @@ test('compressed-air products have their own family and keep their existing prod
   const compressorLine = catalogLinesForFamily(slug).find(l => l.name === compressor.catalogLine);
   assert.equal(compressor.image, family.image);
   assert.equal(compressor.gallery[0], compressor.image);
-  assert.equal(compressor.sourceUrl, compressorLine.externalHref);
+  assert.equal(compressor.sourceUrl, denairCompressor.url);
+  assert.equal(compressorLine.externalHref, undefined);
+  assert.deepEqual(compressor.downloads, []);
   assert.equal(compressor.catalogSubline, compressorLine.sublines[0].name);
   assert.ok(compressor.specs.some(spec => spec.value === '7.5–13 bar (109–189 psig)'));
   assert.doesNotThrow(() => validateRecord('etapel_products', { payload: compressor, status: 'published', sort: 0 }, null));
