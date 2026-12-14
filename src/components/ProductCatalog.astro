@@ -64,10 +64,12 @@ const englishSummary = (product: (typeof initialProducts)[number]) =>
   .product-card{min-height:420px;overflow:hidden;background:#fff;border:1px solid #dbe3ef;box-shadow:none;transition:.2s ease}
   .product-card:hover{transform:translateY(-3px);border-color:#070b2f}
   .product-card a{height:100%;display:flex;flex-direction:column;text-decoration:none;color:inherit}
-  .product-card.has-pdf{display:flex;flex-direction:column}
-  .product-card.has-pdf>.product-detail-link{height:auto;flex:1}
+  .product-card.has-product-action{display:flex;flex-direction:column}
+  .product-card.has-product-action>.product-detail-link{height:auto;flex:1}
   .product-pdf-action{display:flex;justify-content:flex-end;padding:0 14px 14px}
   .product-pdf-action>a{height:68px;flex-direction:row}
+  .product-card>.product-specifications-link{height:auto;align-self:flex-start;margin:0 20px 20px;padding:8px 12px;border:1px solid #dbe3ef;color:#070b2f;font-size:14px;font-weight:800}
+  .product-card>.product-specifications-link:hover{border-color:#070b2f}
   .product-image{height:260px;display:flex;align-items:center;justify-content:center;background:#f6f6f6;padding:20px}
   .product-image img{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain}
   .product-body{padding:20px;display:flex;flex:1;flex-direction:column}
@@ -156,7 +158,7 @@ const englishSummary = (product: (typeof initialProducts)[number]) =>
             data-pattern={product.sprayPattern || 'Standard'}
             data-nozzle={product.nozzleTechnology || product.technology}
             data-search={`${product.name} ${product.brand} ${product.category} ${product.catalogSection || ''} ${catalogLinesForProduct(product).join(' ')} ${product.catalogSubline || ''} ${product.technology} ${product.application} ${product.summary}`.toLowerCase()}
-            class:list={['product-card', { 'has-pdf': Boolean(josamPdfFor(product)) }]}
+            class:list={['product-card', { 'has-product-action': Boolean(josamPdfFor(product) || catalogExternalLink(product)) }]}
           >
             <a class="product-detail-link" href={catalogExternalLink(product) || (en ? `/en/product-lines/products/${product.slug}` : productDetailPath(product))}>
               <div class="product-image">
@@ -173,6 +175,11 @@ const englishSummary = (product: (typeof initialProducts)[number]) =>
                 {!josamPdfFor(product) && <span class="arrow">→</span>}
               </div>
             </a>
+            {product.slug === denairCompressor.slug && (
+              <a class="product-specifications-link" href={en ? `/en/product-lines/products/${product.slug}` : productDetailPath(product)}>
+                {en ? 'Etapel product sheet' : 'Ficha Etapel'}
+              </a>
+            )}
             {josamPdfFor(product) && <div class="product-pdf-action"><PdfLink href={josamPdfFor(product)!.url} productName={product.name} /></div>}
           </article>
         ))}

@@ -3,7 +3,11 @@ export const isCatalogProductVisible = product =>
 
 export const denairCompressor = {
   slug: 'catalogo-compresor-de-tornillo-denair-con-secador-integrado',
+  familySlug: 'compresores-y-linea-de-aire-comprimido',
   url: 'https://es.denair.net/VSD_air_compressor/standard_VSD_air_compressor.html',
+  image: '/images/products/client-catalog/denair-vsd-estandar.webp',
+  subline: 'Compresor VSD estándar',
+  sublineEn: 'Standard VSD compressor',
   powerLabel: 'Caballaje: 15, 20 y 25 HP',
   powerLabelEn: 'Power: 15, 20 and 25 HP',
 };

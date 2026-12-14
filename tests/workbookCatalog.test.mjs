@@ -59,6 +59,14 @@ test('compressed-air products have their own family and keep their existing prod
     'catalogo-compresor-de-tornillo-denair-con-secador-integrado',
     'catalogo-redes-aire-comprimido',
   ]);
+  const compressor = localCatalogProducts.find(p => p.familySlug === slug && p.brand === 'Denair');
+  const compressorLine = catalogLinesForFamily(slug).find(l => l.name === compressor.catalogLine);
+  assert.equal(compressor.image, family.image);
+  assert.equal(compressor.gallery[0], compressor.image);
+  assert.equal(compressor.sourceUrl, compressorLine.externalHref);
+  assert.equal(compressor.catalogSubline, compressorLine.sublines[0].name);
+  assert.ok(compressor.specs.some(spec => spec.value === '7.5–13 bar (109–189 psig)'));
+  assert.doesNotThrow(() => validateRecord('etapel_products', { payload: compressor, status: 'published', sort: 0 }, null));
   assert.ok(localCatalogProducts.filter(p => p.familySlug === 'cargadores-y-arrancadores-de-baterias').every(p => p.catalogSection === 'Baterías'));
   assert.deepEqual(catalogLinesForFamily('cargadores-y-arrancadores-de-baterias').map(l => l.name), ['Cargadores', 'Arrancadores', 'Probadores de baterías']);
   assert.doesNotThrow(() => validateRecord('etapel_families', { payload: family, status: 'published', sort: 0 }, null));
