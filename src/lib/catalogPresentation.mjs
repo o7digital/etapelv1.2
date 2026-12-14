@@ -14,8 +14,14 @@ export const denairCompressor = {
 
 export const prevostAirNetwork = {
   slug: 'catalogo-redes-aire-comprimido',
+  familySlug: 'compresores-y-linea-de-aire-comprimido',
+  line: 'Líneas de aire comprimido',
+  bannerId: 'prevost-red-aire-comprimido',
   image: '/images/products/client-catalog/prevost-red-aire-comprimido.jpg',
 };
+
+export const hasPrevostQuoteBanner = product =>
+  product.slug === prevostAirNetwork.slug && product.image === prevostAirNetwork.image;
 
 export const catalogExternalLink = product => product.slug === denairCompressor.slug ? denairCompressor.url : undefined;
 

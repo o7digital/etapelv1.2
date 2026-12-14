@@ -10,7 +10,8 @@ import type { ProductDownload } from '../../../data/productTypes';
 import { josamPdfFor } from '../../../lib/productDocuments.mjs';
 import PdfLink from '../../../components/PdfLink.astro';
 import RelatedProducts from '../../../components/RelatedProducts.astro';
-import { boothModelsId, prevostAirNetwork, relatedCatalogProducts } from '../../../lib/catalogPresentation.mjs';
+import PrevostQuoteBanner from '../../../components/PrevostQuoteBanner.astro';
+import { boothModelsId, hasPrevostQuoteBanner, prevostAirNetwork, relatedCatalogProducts } from '../../../lib/catalogPresentation.mjs';
 
 export function getStaticPaths() {
   return catalogProducts.map((product) => ({ params: { slug: product.slug }, props: { product } }));
@@ -86,7 +87,7 @@ const family = productFamilies.find((item) => item.slug === product.familySlug);
 const familyTitle = en ? productArea.replace(/^./, (letter) => letter.toUpperCase()) : family?.shortTitle;
 const isBoothFilter = product.catalogSubline === 'Filtros para cabina';
 const isPrevostNetwork = product.slug === prevostAirNetwork.slug;
-const showPrevostBanner = isPrevostNetwork && product.image === prevostAirNetwork.image;
+const showPrevostBanner = hasPrevostQuoteBanner(product);
 const showGallery = !showPrevostBanner || product.gallery.length > 1;
 const prevostQuoteLabel = en ? 'Request a Prevost air network quote' : 'Cotiza tu red de aire comprimido Prevost';
 const contactHref = en ? '/en/contact#contact-form' : '/contacto#formulario-contacto';
@@ -145,10 +146,7 @@ const structuredData = [{
           </>}
         </div>
         {showPrevostBanner ? <>
-          <div class="prevost-banner">
-            <img src={product.image} width="1600" height="900" alt={product.name} />
-            <a class="prevost-banner-quote" href={contactHref} data-olivia-prevost="true" aria-haspopup="dialog" aria-label={prevostQuoteLabel}></a>
-          </div>
+          <PrevostQuoteBanner productName={product.name} lang={lang} />
           {familyCatalogHref && <div><a class="btn outline" href={familyCatalogHref}>{en ? 'Back to catalog' : 'Volver al catálogo'}</a></div>}
         </> : <div class="hero-panel"><img src={product.image} alt={product.name} /></div>}
       </div>
@@ -262,12 +260,6 @@ const structuredData = [{
 <style>
   .page-hero-prevost .page-hero-inner { grid-template-columns: minmax(0, 1fr); gap: 22px; padding-block: clamp(26px, 4vw, 48px); }
   .page-hero-prevost h1 { margin: 12px 0 0; font-size: clamp(32px, 5vw, 48px); }
-  .prevost-banner { position: relative; background: white; }
-  .prevost-banner img { display: block; width: 100%; height: auto; }
-  /* Align the link with the blue quote button in the original 1600 × 900 artwork. */
-  .prevost-banner-quote { position: absolute; inset-inline: 24%; top: 80.6%; height: max(8.2%, 44px); transform: translateY(-50%); border-radius: 999px; }
-  .prevost-banner-quote:hover { background: rgb(255 255 255 / 14%); }
-  .prevost-banner-quote:focus-visible { outline: 3px solid #f58220; outline-offset: 2px; }
   .detail-grid-text { grid-template-columns: minmax(0, 1fr); }
 </style>
 

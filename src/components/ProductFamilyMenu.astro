@@ -4,7 +4,7 @@ import { isSataFinder, sataFinderUrl } from '../lib/sataParts.mjs';
 import { catalogProducts } from '../data/products';
 import { productFamilies, type ProductFamily } from '../data/productLines';
 import { catalogLinesForFamily, catalogLinesForProduct } from '../data/catalogHierarchy';
-import { denairCompressor, topLevelCatalogProducts } from '../lib/catalogPresentation.mjs';
+import { denairCompressor, hasPrevostQuoteBanner, prevostAirNetwork, topLevelCatalogProducts } from '../lib/catalogPresentation.mjs';
 
 interface Props {
   family?: ProductFamily;
@@ -49,6 +49,10 @@ const groupsFor = (item: ProductFamily) => {
 const lineHref = (group: ReturnType<typeof groupsFor>[number], item?: ProductFamily) => {
   if (group.externalHref) return isSataFinder(group.externalHref) ? sataFinderUrl(lang) : group.externalHref;
   if (group.contactOnly) return en ? '/en/contact#contact-form' : '/contacto#formulario-contacto';
+  if (item?.slug === prevostAirNetwork.familySlug && group.name === prevostAirNetwork.line && group.products.some(hasPrevostQuoteBanner)) {
+    const familyHref = en ? languagePath(item.href) : item.href;
+    return `${familyHref}?tipo=${encodeURIComponent(group.name)}#${prevostAirNetwork.bannerId}`;
+  }
   if (en) return `${item ? languagePath(item.href) : "/en/product-lines"}?tipo=${encodeURIComponent(group.name)}#product-catalog`;
   return `${item?.href || ''}?tipo=${encodeURIComponent(group.name)}#catalogo-productos`;
 };
@@ -125,9 +129,13 @@ const sectionsFor = (item: ProductFamily) => {
         {families.map((item) => {
           const groups = groupsFor(item);
           const translation = familyEnglish[item.slug];
+          const prevostLine = item.slug === prevostAirNetwork.familySlug && groups.find(
+            (group) => group.name === prevostAirNetwork.line && group.products.some(hasPrevostQuoteBanner)
+          );
+          const photoHref = prevostLine ? lineHref(prevostLine, item) : en ? languagePath(item.href) : item.href;
           return (
             <article class="family-directory-card">
-              <a class="family-directory-image" href={en ? languagePath(item.href) : item.href}>
+              <a class="family-directory-image" href={photoHref}>
                 <img src={item.image} alt={translation?.title || item.title} loading="lazy" />
               </a>
               <div class="family-directory-copy">
