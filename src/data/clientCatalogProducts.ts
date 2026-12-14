@@ -1,5 +1,5 @@
 import type { CatalogProduct } from './productTypes';
-import { denairCompressor } from '../lib/catalogPresentation.mjs';
+import { denairCompressor, prevostAirNetwork } from '../lib/catalogPresentation.mjs';
 
 interface ClientCatalogSeed {
   slug: string;
@@ -1809,7 +1809,7 @@ const clientCatalogSeeds: ClientCatalogSeed[] = [
     "division": "Cargadores  y arrancadores de  baterias",
     "category": "Líneas de aire comprimido",
     "sourceUrl": "https://www.prevost.es/redes-aire-comprimido-53386",
-    "image": "/images/products/client-catalog/redes-aire-comprimido.webp",
+    "image": prevostAirNetwork.image,
     "specs": [],
     "downloads": [
       {

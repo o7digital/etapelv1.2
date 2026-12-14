@@ -10,7 +10,7 @@ import type { ProductDownload } from '../../../data/productTypes';
 import { josamPdfFor } from '../../../lib/productDocuments.mjs';
 import PdfLink from '../../../components/PdfLink.astro';
 import RelatedProducts from '../../../components/RelatedProducts.astro';
-import { boothModelsId, relatedCatalogProducts } from '../../../lib/catalogPresentation.mjs';
+import { boothModelsId, prevostAirNetwork, relatedCatalogProducts } from '../../../lib/catalogPresentation.mjs';
 
 export function getStaticPaths() {
   return catalogProducts.map((product) => ({ params: { slug: product.slug }, props: { product } }));
@@ -85,6 +85,9 @@ const displaySpecs = en
 const family = productFamilies.find((item) => item.slug === product.familySlug);
 const familyTitle = en ? productArea.replace(/^./, (letter) => letter.toUpperCase()) : family?.shortTitle;
 const isBoothFilter = product.catalogSubline === 'Filtros para cabina';
+const isPrevostNetwork = product.slug === prevostAirNetwork.slug;
+const prevostQuoteLabel = en ? 'Request a Prevost air network quote' : 'Cotiza tu red de aire comprimido Prevost';
+const contactHref = en ? '/en/contact#contact-form' : '/contacto#formulario-contacto';
 const modelsId = boothModelsId(product);
 const relatedProducts = relatedCatalogProducts(product, catalogProducts);
 const productDownloads = product.downloads || ['Ficha técnica', 'Manual de operación'];
@@ -129,7 +132,7 @@ const structuredData = [{
           <h1>{product.name}</h1>
           <p>{displaySummary}</p>
           <div class="hero-actions">
-            <a class="btn orange" href={modelsId ? `#${modelsId}` : isBoothFilter ? '#cotizar-filtros' : en ? '/en/contact#contact-form' : '/contacto#formulario-contacto'}>{modelsId ? (en ? 'View products' : 'Ver productos') : isBoothFilter ? (en ? 'Request a quote' : 'Cotizar filtros') : en ? 'Ask now' : 'Pregunte ahora'}</a>
+            <a class="btn orange" href={modelsId ? `#${modelsId}` : isBoothFilter ? '#cotizar-filtros' : contactHref} data-olivia-prevost={isPrevostNetwork ? 'true' : undefined} aria-haspopup={isPrevostNetwork ? 'dialog' : undefined}>{modelsId ? (en ? 'View products' : 'Ver productos') : isBoothFilter ? (en ? 'Request a quote' : 'Cotizar filtros') : isPrevostNetwork ? prevostQuoteLabel : en ? 'Ask now' : 'Pregunte ahora'}</a>
             {family && <a class="btn outline" href={en ? '/en/product-lines#product-catalog' : `${family.href}#catalogo-productos`}>{en ? 'Back to catalog' : 'Volver al catálogo'}</a>}
             {josamPdf && <PdfLink href={josamPdf.url} productName={product.name} />}
           </div>
@@ -144,8 +147,13 @@ const structuredData = [{
       <div class="container">
         <div class="detail-grid">
           <div class="gallery-box">
-            <div class="gallery-main">
-              <img src={product.gallery[0] || product.image} alt={product.name} data-gallery-main />
+            <div class:list={['gallery-main', { 'prevost-quote-gallery': isPrevostNetwork }]}>
+              {isPrevostNetwork ? (
+                <a class="prevost-quote-link" href={contactHref} data-olivia-prevost="true" aria-haspopup="dialog">
+                  <img src={product.gallery[0] || product.image} alt={product.name} data-gallery-main />
+                  <span>{prevostQuoteLabel} <span aria-hidden="true">→</span></span>
+                </a>
+              ) : <img src={product.gallery[0] || product.image} alt={product.name} data-gallery-main />}
             </div>
             <div class="thumbs">
               {product.gallery.map((image, index) => (
@@ -242,6 +250,14 @@ const structuredData = [{
 
   </main>
 </SiteLayout>
+
+<style>
+  .prevost-quote-gallery { min-height: 0; }
+  .prevost-quote-link { display: grid; justify-items: center; gap: 16px; width: 100%; }
+  .prevost-quote-link img { display: block; width: 100%; height: auto; }
+  .prevost-quote-link > span { padding: 12px 20px; border-radius: 999px; background: #005b9c; color: white; font-weight: 700; text-align: center; }
+  .prevost-quote-link:hover > span { background: #074777; }
+</style>
 
 <script>
   document.querySelectorAll('[data-product-detail]').forEach((detail) => {

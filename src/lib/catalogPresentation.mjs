@@ -12,6 +12,11 @@ export const denairCompressor = {
   powerLabelEn: 'Power: 15, 20 and 25 HP',
 };
 
+export const prevostAirNetwork = {
+  slug: 'catalogo-redes-aire-comprimido',
+  image: '/images/products/client-catalog/prevost-red-aire-comprimido.webp',
+};
+
 export const catalogExternalLink = product => product.slug === denairCompressor.slug ? denairCompressor.url : undefined;
 
 const boothGroups = [
