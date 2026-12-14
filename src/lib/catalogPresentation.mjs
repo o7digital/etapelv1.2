@@ -6,6 +6,7 @@ export const denairCompressor = {
   familySlug: 'compresores-y-linea-de-aire-comprimido',
   url: 'https://es.denair.net/VSD_air_compressor/standard_VSD_air_compressor.html',
   image: '/images/products/client-catalog/denair-vsd-estandar.webp',
+  diagram: '/images/products/client-catalog/denair-vsd-schema.jpg',
   subline: 'Compresor VSD estándar',
   sublineEn: 'Standard VSD compressor',
   powerLabel: 'Caballaje: 15, 20 y 25 HP',

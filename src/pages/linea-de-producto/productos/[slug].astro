@@ -154,6 +154,12 @@ const structuredData = [{
       </div>
     </section>
 
+    {isDenairCompressor && (
+      <figure class="container denair-diagram">
+        <img src={denairCompressor.diagram} width="1200" height="572" loading="lazy" alt={en ? 'Inside the DENAIR VSD compressor, showing the control panel, drive, piping, compressor unit and air receiver' : 'Vista interior del compresor DENAIR VSD con panel de control, variador, tubería, unidad compresora y depósito de aire'} />
+      </figure>
+    )}
+
     {modelsId && relatedProducts.length > 0 && <RelatedProducts products={relatedProducts} lang={lang} overview={product} />}
 
     <section>
@@ -262,6 +268,8 @@ const structuredData = [{
 <style>
   .page-hero-prevost .page-hero-inner { grid-template-columns: minmax(0, 1fr); gap: 22px; padding-block: clamp(26px, 4vw, 48px); }
   .page-hero-prevost h1 { margin: 12px 0 0; font-size: clamp(32px, 5vw, 48px); }
+  .denair-diagram { padding: clamp(24px, 4vw, 48px) 24px 0; }
+  .denair-diagram img { width: 100%; height: auto; }
   .detail-grid-text { grid-template-columns: minmax(0, 1fr); }
 </style>
 
