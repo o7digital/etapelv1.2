@@ -86,6 +86,8 @@ const displaySpecs = en
 const family = productFamilies.find((item) => item.slug === product.familySlug);
 const familyTitle = en ? productArea.replace(/^./, (letter) => letter.toUpperCase()) : family?.shortTitle;
 const isBoothFilter = product.catalogSubline === 'Filtros para cabina';
+const isPlenumFilter = product.slug === 'catalogo-plenum';
+const detailImage = isPlenumFilter ? '/images/products/workbook/filtros-cabinas-folleto.jpg' : product.image;
 const isPrevostNetwork = product.slug === prevostAirNetwork.slug;
 const isDenairCompressor = product.slug === denairCompressor.slug;
 const showPrevostBanner = hasPrevostQuoteBanner(product);
@@ -121,7 +123,7 @@ const breadcrumbs = [
 const structuredData = [{
   '@type': 'Product', '@id': `${canonicalUrl(detailPath)}#product`,
   name: product.name, description: displayDescription, url: canonicalUrl(detailPath),
-  image: [...new Set([product.image, ...product.gallery])].filter(Boolean).map(image => new URL(image, siteOrigin).href),
+  image: [...new Set(isPlenumFilter ? [detailImage] : [detailImage, ...product.gallery])].filter(Boolean).map(image => new URL(image, siteOrigin).href),
   ...(product.brand ? { brand: { '@type': 'Brand', name: product.brand } } : {}),
   category: product.category,
   additionalProperty: displaySpecs.map(spec => ({ '@type': 'PropertyValue', name: spec.label, value: spec.value })),
@@ -129,8 +131,17 @@ const structuredData = [{
 }];
 ---
 
-<SiteLayout title={`${product.name} | ${en ? 'Etapel Catalog' : 'Catálogo Etapel'}`} description={displaySummary} lang={lang} image={product.image} breadcrumbs={breadcrumbs} structuredData={structuredData} keywordProduct={keywordProduct}>
+<SiteLayout title={`${product.name} | ${en ? 'Etapel Catalog' : 'Catálogo Etapel'}`} description={displaySummary} lang={lang} image={detailImage} breadcrumbs={breadcrumbs} structuredData={structuredData} keywordProduct={keywordProduct}>
   <main data-product-detail>
+    {isPlenumFilter ? (
+      <section class="plenum-sheet" aria-labelledby="plenum-title">
+        <h1 id="plenum-title">{product.name}</h1>
+        <a class="plenum-information" href={contactHref} data-olivia-booth-filter="true" aria-haspopup="dialog" aria-labelledby="plenum-info">
+          <span class="btn orange" id="plenum-info">{en ? 'More information' : 'Más información'}</span>
+          <img src={detailImage} width="1009" height="1508" alt={en ? 'Air filters for spray booths and ventilation equipment' : 'Filtros de aire para cabinas de pintura y equipos de ventilación'} />
+        </a>
+      </section>
+    ) : <>
     <div hidden data-highlight-slides>{displaySlides.map(slide => <span data-highlight-slide>{slide}</span>)}</div>
     <section class:list={['page-hero', { 'page-hero-prevost': showPrevostBanner }]}>
       <div class="page-hero-inner">
@@ -261,7 +272,7 @@ const structuredData = [{
     {isBoothFilter && <CabinFilterQuote productName={product.name} lang={lang} />}
 
     {!modelsId && relatedProducts.length > 0 && <RelatedProducts products={relatedProducts} lang={lang} />}
-
+    </>}
   </main>
 </SiteLayout>
 
@@ -271,6 +282,11 @@ const structuredData = [{
   .denair-diagram { padding: clamp(24px, 4vw, 48px) 24px 0; }
   .denair-diagram img { width: 100%; height: auto; }
   .detail-grid-text { grid-template-columns: minmax(0, 1fr); }
+  .plenum-sheet { padding: clamp(24px, 4vw, 48px) 20px; }
+  .plenum-sheet h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .plenum-information { display: grid; justify-items: center; gap: 16px; max-width: 850px; margin-inline: auto; }
+  .plenum-information img { display: block; width: 100%; height: auto; }
+  .plenum-information:focus-visible .btn { outline: 3px solid var(--navy); outline-offset: 4px; }
 </style>
 
 <script>
