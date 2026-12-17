@@ -1,0 +1,25 @@
+---
+import { prevostAirNetwork } from '../lib/catalogPresentation.mjs';
+
+interface Props {
+  productName: string;
+  lang?: 'es' | 'en';
+}
+
+const { productName, lang = 'es' } = Astro.props;
+const en = lang === 'en';
+---
+
+<div class="prevost-banner">
+  <img src={prevostAirNetwork.image} width="1600" height="900" alt={productName} />
+  <a class="prevost-banner-quote" href={en ? '/en/contact#contact-form' : '/contacto#formulario-contacto'} data-olivia-prevost="true" aria-haspopup="dialog" aria-label={en ? 'Request a Prevost air network quote' : 'Cotiza tu red de aire comprimido Prevost'}></a>
+</div>
+
+<style>
+  .prevost-banner { position: relative; background: white; }
+  .prevost-banner img { display: block; width: 100%; height: auto; }
+  /* The printed quote button is part of the original 1600 × 900 artwork. */
+  .prevost-banner-quote { position: absolute; inset-inline: 24%; top: 80.6%; height: max(8.2%, 44px); transform: translateY(-50%); border-radius: 999px; }
+  .prevost-banner-quote:hover { background: rgb(255 255 255 / 14%); }
+  .prevost-banner-quote:focus-visible { outline: 3px solid #f58220; outline-offset: 2px; }
+</style>

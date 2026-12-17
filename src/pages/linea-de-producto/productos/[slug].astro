@@ -10,7 +10,8 @@ import type { ProductDownload } from '../../../data/productTypes';
 import { josamPdfFor } from '../../../lib/productDocuments.mjs';
 import PdfLink from '../../../components/PdfLink.astro';
 import RelatedProducts from '../../../components/RelatedProducts.astro';
-import { isUsiBoothOverview, relatedCatalogProducts } from '../../../lib/catalogPresentation.mjs';
+import PrevostQuoteBanner from '../../../components/PrevostQuoteBanner.astro';
+import { boothModelsId, denairCompressor, hasPrevostQuoteBanner, prevostAirNetwork, relatedCatalogProducts } from '../../../lib/catalogPresentation.mjs';
 
 export function getStaticPaths() {
   return catalogProducts.map((product) => ({ params: { slug: product.slug }, props: { product } }));
@@ -85,14 +86,24 @@ const displaySpecs = en
 const family = productFamilies.find((item) => item.slug === product.familySlug);
 const familyTitle = en ? productArea.replace(/^./, (letter) => letter.toUpperCase()) : family?.shortTitle;
 const isBoothFilter = product.catalogSubline === 'Filtros para cabina';
-const usiOverview = isUsiBoothOverview(product);
+const isPrevostNetwork = product.slug === prevostAirNetwork.slug;
+const isDenairCompressor = product.slug === denairCompressor.slug;
+const showPrevostBanner = hasPrevostQuoteBanner(product);
+const showGallery = !showPrevostBanner || product.gallery.length > 1;
+const prevostQuoteLabel = en ? 'Request a Prevost air network quote' : 'Cotiza tu red de aire comprimido Prevost';
+const contactHref = en ? '/en/contact#contact-form' : '/contacto#formulario-contacto';
+const familyCatalogHref = family && ((isPrevostNetwork || isDenairCompressor)
+  ? `${en ? `/en/product-lines/${family.slug}` : family.href}?tipo=${encodeURIComponent(product.catalogLine || product.category)}#${en ? 'product-catalog' : 'catalogo-productos'}`
+  : en ? '/en/product-lines#product-catalog' : `${family.href}#catalogo-productos`);
+const modelsId = boothModelsId(product);
 const relatedProducts = relatedCatalogProducts(product, catalogProducts);
 const productDownloads = product.downloads || ['Ficha técnica', 'Manual de operación'];
 const josamPdf = josamPdfFor(product);
+const showDownloads = !josamPdf && (!isDenairCompressor || productDownloads.length > 0);
 const detailTabs = [
   { panel: 'panel-0', label: en ? 'Description' : 'Descripción' },
   { panel: 'panel-1', label: en ? 'Technical data' : 'Datos técnicos' },
-  ...(!josamPdf ? [{ panel: 'panel-2', label: en ? 'Downloads' : 'Descargas' }] : []),
+  ...(showDownloads ? [{ panel: 'panel-2', label: en ? 'Downloads' : 'Descargas' }] : []),
   { panel: 'panel-3', label: en ? 'Spare parts' : 'Piezas de recambio' },
 ];
 const keywordProduct = { name: product.name, brand: product.brand, familySlug: product.familySlug, catalogLine: product.catalogLine, catalogSubline: product.catalogSubline };
@@ -121,29 +132,40 @@ const structuredData = [{
 <SiteLayout title={`${product.name} | ${en ? 'Etapel Catalog' : 'Catálogo Etapel'}`} description={displaySummary} lang={lang} image={product.image} breadcrumbs={breadcrumbs} structuredData={structuredData} keywordProduct={keywordProduct}>
   <main data-product-detail>
     <div hidden data-highlight-slides>{displaySlides.map(slide => <span data-highlight-slide>{slide}</span>)}</div>
-    <section class="page-hero">
+    <section class:list={['page-hero', { 'page-hero-prevost': showPrevostBanner }]}>
       <div class="page-hero-inner">
         <div>
           <Breadcrumbs items={breadcrumbs} lang={lang} />
-          <span class="eyebrow"><span class="dot"></span> {product.brand ? `${product.brand} / ` : ''}{familyTitle}</span>
+          {!showPrevostBanner && <span class="eyebrow"><span class="dot"></span> {product.brand ? `${product.brand} / ` : ''}{familyTitle}</span>}
           <h1>{product.name}</h1>
-          <p>{displaySummary}</p>
-          <div class="hero-actions">
-            <a class="btn orange" href={usiOverview ? '#modelos-usi' : isBoothFilter ? '#cotizar-filtros' : en ? '/en/contact#contact-form' : '/contacto#formulario-contacto'}>{usiOverview ? (en ? 'View products' : 'Ver productos') : isBoothFilter ? (en ? 'Request a quote' : 'Cotizar filtros') : en ? 'Ask now' : 'Pregunte ahora'}</a>
-            {family && <a class="btn outline" href={en ? '/en/product-lines#product-catalog' : `${family.href}#catalogo-productos`}>{en ? 'Back to catalog' : 'Volver al catálogo'}</a>}
-            {josamPdf && <PdfLink href={josamPdf.url} productName={product.name} />}
-          </div>
+          {!showPrevostBanner && <>
+            <p>{displaySummary}</p>
+            <div class="hero-actions">
+              <a class="btn orange" href={modelsId ? `#${modelsId}` : isBoothFilter ? '#cotizar-filtros' : contactHref} data-olivia-prevost={isPrevostNetwork ? 'true' : undefined} aria-haspopup={isPrevostNetwork ? 'dialog' : undefined}>{modelsId ? (en ? 'View products' : 'Ver productos') : isBoothFilter ? (en ? 'Request a quote' : 'Cotizar filtros') : isPrevostNetwork ? prevostQuoteLabel : en ? 'Ask now' : 'Pregunte ahora'}</a>
+              {familyCatalogHref && <a class="btn outline" href={familyCatalogHref}>{en ? 'Back to catalog' : 'Volver al catálogo'}</a>}
+              {josamPdf && <PdfLink href={josamPdf.url} productName={product.name} />}
+            </div>
+          </>}
         </div>
-        <div class="hero-panel"><img src={product.image} alt={product.name} /></div>
+        {showPrevostBanner ? <>
+          <PrevostQuoteBanner productName={product.name} lang={lang} />
+          {familyCatalogHref && <div><a class="btn outline" href={familyCatalogHref}>{en ? 'Back to catalog' : 'Volver al catálogo'}</a></div>}
+        </> : <div class="hero-panel"><img src={product.image} alt={product.name} /></div>}
       </div>
     </section>
 
-    {usiOverview && relatedProducts.length > 0 && <RelatedProducts products={relatedProducts} lang={lang} overview={product} />}
+    {isDenairCompressor && (
+      <figure class="container denair-diagram">
+        <img src={denairCompressor.diagram} width="1200" height="572" loading="lazy" alt={en ? 'Inside the DENAIR VSD compressor, showing the control panel, drive, piping, compressor unit and air receiver' : 'Vista interior del compresor DENAIR VSD con panel de control, variador, tubería, unidad compresora y depósito de aire'} />
+      </figure>
+    )}
+
+    {modelsId && relatedProducts.length > 0 && <RelatedProducts products={relatedProducts} lang={lang} overview={product} />}
 
     <section>
       <div class="container">
-        <div class="detail-grid">
-          <div class="gallery-box">
+        <div class:list={['detail-grid', { 'detail-grid-text': !showGallery }]}>
+          {showGallery && <div class="gallery-box">
             <div class="gallery-main">
               <img src={product.gallery[0] || product.image} alt={product.name} data-gallery-main />
             </div>
@@ -154,7 +176,7 @@ const structuredData = [{
                 </button>
               ))}
             </div>
-          </div>
+          </div>}
 
           <div class="detail-copy">
             <div class="badges">{product.badges.map((badge) => <span class="badge">{tr(badge)}</span>)}</div>
@@ -216,7 +238,7 @@ const structuredData = [{
           </dl>
         </div>
 
-        {!josamPdf && <div class="hidden" data-detail-panel id="panel-2">
+        {showDownloads && <div class="hidden" data-detail-panel id="panel-2">
           <div class="catalog-grid" style="margin-top:24px">
             {productDownloads.map((download) => (
               <a class="detail-panel" style="padding:22px;font-weight:900;color:var(--navy)" href={getDownloadHref(download)} target={isLinkedDownload(download) ? '_blank' : undefined} rel={isLinkedDownload(download) ? 'noopener noreferrer' : undefined}>
@@ -238,10 +260,18 @@ const structuredData = [{
 
     {isBoothFilter && <CabinFilterQuote productName={product.name} lang={lang} />}
 
-    {!usiOverview && relatedProducts.length > 0 && <RelatedProducts products={relatedProducts} lang={lang} />}
+    {!modelsId && relatedProducts.length > 0 && <RelatedProducts products={relatedProducts} lang={lang} />}
 
   </main>
 </SiteLayout>
+
+<style>
+  .page-hero-prevost .page-hero-inner { grid-template-columns: minmax(0, 1fr); gap: 22px; padding-block: clamp(26px, 4vw, 48px); }
+  .page-hero-prevost h1 { margin: 12px 0 0; font-size: clamp(32px, 5vw, 48px); }
+  .denair-diagram { padding: clamp(24px, 4vw, 48px) 24px 0; }
+  .denair-diagram img { width: 100%; height: auto; }
+  .detail-grid-text { grid-template-columns: minmax(0, 1fr); }
+</style>
 
 <script>
   document.querySelectorAll('[data-product-detail]').forEach((detail) => {

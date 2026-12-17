@@ -20,9 +20,22 @@ const sata = en ? {
   model: 'Modelo SATA *', reference: 'Referencia de la pieza, si la conoces', serial: 'Número de serie, si lo tienes', quantity: 'Cantidad *', details: 'Describe la pieza o tu solicitud',
   greeting: 'Te ayudo a preparar una solicitud de cotización de refacciones SATA. Completa aquí el formulario con el modelo y la referencia o descripción de la pieza. Puedes seguir preguntándome mientras lo llenas.', submit: 'Enviar mi solicitud de refacciones SATA', sources: 'Fuentes del sitio', help: 'Indica una referencia o describe la pieza que necesitas.',
 };
+const prevost = en ? {
+  title: 'Request a Prevost air network quote', intro: 'Leave your contact details so Etapel can help you plan your compressed air network.',
+  greeting: 'To request a quote for your Prevost compressed air network, please fill out this form. An Etapel advisor will contact you about your project.',
+  submit: 'Send my quote request',
+} : {
+  title: 'Cotiza tu red de aire comprimido Prevost', intro: 'Déjanos tus datos para que Etapel te ayude a planear tu red de aire comprimido.',
+  greeting: 'Para cotizar tu red de aire comprimido Prevost, completa este formulario. Un asesor de Etapel se pondrá en contacto contigo para conocer tu proyecto.',
+  submit: 'Enviar mi solicitud de cotización',
+};
 ---
 <div class="olivia-chat" data-lang={lang} data-error={copy.error} data-thinking={copy.thinking} data-retry={copy.retry} data-lead-sending={lead.sending} data-lead-success={lead.success} data-lead-error={lead.error}>
-  <div hidden class="olivia-intent-copy"><span data-sata-title>{sata.title}</span><span data-sata-intro>{sata.intro}</span><span data-sata-greeting>{sata.greeting}</span><span data-sata-submit>{sata.submit}</span><span data-source-label>{sata.sources}</span><span data-human-waiting>{en ? "An Etapel advisor is handling your conversation. You can continue writing here." : "Un asesor de Etapel está atendiendo tu conversación. Puedes seguir escribiendo aquí."}</span></div>
+  <div hidden class="olivia-intent-copy">
+    <span data-sata-title>{sata.title}</span><span data-sata-intro>{sata.intro}</span><span data-sata-greeting>{sata.greeting}</span><span data-sata-submit>{sata.submit}</span>
+    <span data-prevost-title>{prevost.title}</span><span data-prevost-intro>{prevost.intro}</span><span data-prevost-greeting>{prevost.greeting}</span><span data-prevost-submit>{prevost.submit}</span>
+    <span data-source-label>{sata.sources}</span><span data-human-waiting>{en ? "An Etapel advisor is handling your conversation. You can continue writing here." : "Un asesor de Etapel está atendiendo tu conversación. Puedes seguir escribiendo aquí."}</span>
+  </div>
   <div class="olivia-panel" id="olivia-panel" role="dialog" aria-labelledby="olivia-title" hidden>
     <div class="olivia-header">
       <div class="olivia-avatar" aria-hidden="true">O<span></span></div>
@@ -87,8 +100,8 @@ const sata = en ? {
   let leadSent = false;
   let leadBusy = false;
   let requestMessage = '';
-  let intent: 'sata-parts' | undefined;
-  let sataIntroduced = false;
+  let intent: 'sata-parts' | 'prevost-quote' | undefined;
+  const apiIntent = () => intent === 'sata-parts' ? intent : undefined;
   const sataReference = root.querySelector<HTMLInputElement>('#olivia-sata-reference')!;
   const sataDetails = root.querySelector<HTMLTextAreaElement>('#olivia-sata-details')!;
   const requirePart = () => { sataDetails.required = intent === 'sata-parts' && !sataReference.value.trim(); };
@@ -105,20 +118,29 @@ const sata = en ? {
   });
   root.querySelector('.olivia-lead-dismiss')!.addEventListener('click', () => { leadForm.hidden = true; input.focus(); });
   document.addEventListener('click', (event) => {
-    const finder = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[data-olivia-sata="true"]') : null;
-    if (!finder || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const quote = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[data-olivia-sata="true"], a[data-olivia-prevost="true"]') : null;
+    if (!quote || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     open(true);
     if (leadBusy) return;
-    if (leadSent) { leadSent = false; sataIntroduced = false; leadForm.reset(); }
-    intent = 'sata-parts';
-    sataFields.hidden = false; sataFields.disabled = false;
+    const isSata = quote.dataset.oliviaSata === 'true';
+    const nextIntent = isSata ? 'sata-parts' : 'prevost-quote';
+    const prefix = isSata ? 'sata' : 'prevost';
+    const introduce = leadSent || intent !== nextIntent;
+    if (leadSent) { leadSent = false; leadForm.reset(); }
+    intent = nextIntent;
+    sataFields.hidden = !isSata; sataFields.disabled = !isSata;
     requirePart();
-    leadTitle.textContent = intentCopy('sata-title'); leadIntro.textContent = intentCopy('sata-intro'); leadSubmit.textContent = intentCopy('sata-submit');
-    requestMessage = intentCopy('sata-title');
-    if (!sataIntroduced) { add('assistant', intentCopy('sata-greeting')); sataIntroduced = true; }
+    leadTitle.textContent = intentCopy(`${prefix}-title`);
+    leadIntro.textContent = intentCopy(`${prefix}-intro`);
+    leadSubmit.textContent = intentCopy(`${prefix}-submit`);
+    if (introduce) {
+      requestMessage = leadTitle.textContent;
+      leadFeedback.hidden = true;
+      add('assistant', intentCopy(`${prefix}-greeting`));
+    }
     showLead();
-    root.querySelector<HTMLInputElement>('#olivia-sata-model')!.focus({ preventScroll: true });
+    root.querySelector<HTMLInputElement>(isSata ? '#olivia-sata-model' : '#olivia-first-name')!.focus({ preventScroll: true });
   });
   leadForm.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -134,11 +156,12 @@ const sata = en ? {
     leadSubmit.textContent = root.dataset.leadSending!;
     leadFeedback.hidden = true;
     const payload = Object.fromEntries(new FormData(leadForm));
-    Object.assign(payload, { origen: intent === 'sata-parts' ? 'Buscador de refacciones SATA — Olivia AI Etapel' : 'Olivia AI Etapel', idioma: root.dataset.lang!, pagina: window.location.href, mensaje: requestMessage || 'Solicitud de contacto desde Olivia AI', conversacion: transcript.slice(-8).join('\n') });
-    if (intent === 'sata-parts') payload._subject = leadTitle.textContent || '';
+    const origin = intent === 'sata-parts' ? 'Buscador de refacciones SATA — Olivia AI Etapel' : intent === 'prevost-quote' ? 'Cotización de redes Prevost — Olivia AI Etapel' : 'Olivia AI Etapel';
+    Object.assign(payload, { origen: origin, idioma: root.dataset.lang!, pagina: window.location.href, mensaje: requestMessage || 'Solicitud de contacto desde Olivia AI', conversacion: transcript.slice(-8).join('\n') });
+    if (intent) payload._subject = leadTitle.textContent || '';
     try {
       const need = [requestMessage || transcript.filter(line => line.startsWith('user: ')).at(-1)?.slice(6) || 'Solicitud de contacto desde Olivia AI', ...['modelo_sata','referencia_sata','cantidad','numero_de_serie_sata','detalles_refaccion'].filter(key => payload[key]).map(key => `${key}: ${payload[key]}`)].join('\n').slice(0, 4000);
-      const receipt = await fetch('/api/olivia', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'contact', language: root.dataset.lang, conversation, page: window.location.pathname, intent, requestId: contactRequestId, contact: { name: `${payload.nombre} ${payload.apellidos}`.trim(), email: payload.email, phone: payload.telefono, need, method: payload.medio_de_contacto, consent: payload.consentimiento === 'Aceptado' } }), signal: AbortSignal.timeout(20000) });
+      const receipt = await fetch('/api/olivia', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'contact', language: root.dataset.lang, conversation, page: window.location.pathname, intent: apiIntent(), requestId: contactRequestId, contact: { name: `${payload.nombre} ${payload.apellidos}`.trim(), email: payload.email, phone: payload.telefono, need, method: payload.medio_de_contacto, consent: payload.consentimiento === 'Aceptado' } }), signal: AbortSignal.timeout(20000) });
       const saved = await receipt.json();
       if (typeof saved.conversation === 'string') conversation = saved.conversation;
       if (!receipt.ok || saved.saved !== true) throw new Error('Contact intake unavailable');
@@ -189,10 +212,10 @@ const sata = en ? {
     if (busy || leadBusy || !message.trim()) return;
     busy = true; leadSubmit.disabled = true; pending = message; input.value = ''; submit.disabled = true; input.disabled = true; prompts.hidden = true;
     if (!retry) { pendingRequestId = crypto.randomUUID(); add('user', message); }
-    if (requestsInformation(message)) requestMessage = message;
+    if (requestsInformation(message)) requestMessage = intent === 'prevost-quote' ? `${intentCopy('prevost-title')}\n${message}` : message;
     feedback.hidden = false; feedback.textContent = root.dataset.thinking!;
     try {
-      const response = await fetch('/api/olivia', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message, requestId: pendingRequestId, language: root.dataset.lang, conversation, page: window.location.pathname, intent }), signal: AbortSignal.timeout(60000) });
+      const response = await fetch('/api/olivia', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message, requestId: pendingRequestId, language: root.dataset.lang, conversation, page: window.location.pathname, intent: apiIntent() }), signal: AbortSignal.timeout(60000) });
       const data = await response.json();
       if (typeof data.conversation === 'string') conversation = data.conversation;
       if (!response.ok) throw new Error('Unavailable');

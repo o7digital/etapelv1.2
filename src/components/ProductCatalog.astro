@@ -4,7 +4,8 @@ import { productFamilies } from '../data/productLines';
 import { catalogLineTranslation, catalogLinesForProduct } from '../data/catalogHierarchy';
 import { josamPdfFor } from '../lib/productDocuments.mjs';
 import PdfLink from './PdfLink.astro';
-import { isCatalogProductVisible } from '../lib/catalogPresentation.mjs';
+import PrevostQuoteBanner from './PrevostQuoteBanner.astro';
+import { denairCompressor, hasPrevostQuoteBanner, prevostAirNetwork, topLevelCatalogProducts } from '../lib/catalogPresentation.mjs';
 
 interface Props {
   familySlug?: string;
@@ -13,11 +14,8 @@ interface Props {
 
 const { familySlug, lang = 'es' } = Astro.props as Props;
 const en = lang === 'en';
-const initialProducts = (familySlug
-  ? catalogProducts.filter((product) => product.familySlug === familySlug)
-  : catalogProducts).filter(isCatalogProductVisible).map((product) => !en && product.slug === 'catalogo-tecnologia-de-filtros-y-aire-comprimido-prevost'
-    ? { ...product, name: 'Technologia de filtros Sata y Filtros para Cabinas' }
-    : product);
+const initialProducts = topLevelCatalogProducts(catalogProducts)
+  .filter((product) => !familySlug || product.familySlug === familySlug);
 const activeFamily = familySlug ? productFamilies.find((family) => family.slug === familySlug) : undefined;
 const interests = Array.from(new Set(initialProducts.flatMap(catalogLinesForProduct)));
 const sublines = Array.from(new Set(initialProducts.map((product) => product.catalogSubline).filter(Boolean) as string[]));
@@ -64,11 +62,13 @@ const englishSummary = (product: (typeof initialProducts)[number]) =>
   .chips{display:flex;gap:8px;flex-wrap:wrap;background:#fff;padding-top:14px}
   .chips button{border:0;background:#edf1f7;color:#24314d;padding:9px 12px;font-weight:800;cursor:pointer;border-radius:999px}
   .catalog-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;background:#fff;padding-top:30px}
+  .catalog-prevost-banner{grid-column:1/-1;min-width:0;scroll-margin-top:100px}
+  .catalog-prevost-banner>.btn{margin:14px 0 0}
   .product-card{min-height:420px;overflow:hidden;background:#fff;border:1px solid #dbe3ef;box-shadow:none;transition:.2s ease}
   .product-card:hover{transform:translateY(-3px);border-color:#070b2f}
   .product-card a{height:100%;display:flex;flex-direction:column;text-decoration:none;color:inherit}
-  .product-card.has-pdf{display:flex;flex-direction:column}
-  .product-card.has-pdf>.product-detail-link{height:auto;flex:1}
+  .product-card.has-product-action{display:flex;flex-direction:column}
+  .product-card.has-product-action>.product-detail-link{height:auto;flex:1}
   .product-pdf-action{display:flex;justify-content:flex-end;padding:0 14px 14px}
   .product-pdf-action>a{height:68px;flex-direction:row}
   .product-image{height:260px;display:flex;align-items:center;justify-content:center;background:#f6f6f6;padding:20px}
@@ -151,33 +151,42 @@ const englishSummary = (product: (typeof initialProducts)[number]) =>
       <div class="chips" data-active-filters></div>
 
       <div class="catalog-grid" data-catalog-grid>
-        {initialProducts.map((product) => (
-          <article
+        {initialProducts.map((product) => {
+          const showPrevostBanner = familySlug === prevostAirNetwork.familySlug && hasPrevostQuoteBanner(product);
+          const detailHref = en ? `/en/product-lines/products/${product.slug}` : productDetailPath(product);
+          return <article
+            id={showPrevostBanner ? prevostAirNetwork.bannerId : undefined}
             data-catalog-card
             data-interest={catalogLinesForProduct(product).join('||')}
             data-subline={product.catalogSubline || ''}
             data-pattern={product.sprayPattern || 'Standard'}
             data-nozzle={product.nozzleTechnology || product.technology}
             data-search={`${product.name} ${product.brand} ${product.category} ${product.catalogSection || ''} ${catalogLinesForProduct(product).join(' ')} ${product.catalogSubline || ''} ${product.technology} ${product.application} ${product.summary}`.toLowerCase()}
-            class:list={['product-card', { 'has-pdf': Boolean(josamPdfFor(product)) }]}
+            class:list={[showPrevostBanner ? 'catalog-prevost-banner' : 'product-card', { 'has-product-action': Boolean(josamPdfFor(product)) }]}
           >
-            <a class="product-detail-link" href={en ? `/en/product-lines/products/${product.slug}` : productDetailPath(product)}>
-              <div class="product-image">
-                <img src={product.image} alt={product.name} loading="lazy" />
-              </div>
-              <div class="product-body">
-                <small>
-                  {en ? catalogLineTranslation(product.catalogLine || product.interest || product.category) : (product.catalogLine || product.interest || product.category)}
-                  {product.catalogSubline ? ` · ${en ? catalogLineTranslation(product.catalogSubline) : product.catalogSubline}` : ''}
-                </small>
-                <h3>{product.name}</h3>
-                <p>{en ? englishSummary(product) : product.summary}</p>
-                {!josamPdfFor(product) && <span class="arrow">→</span>}
-              </div>
-            </a>
-            {josamPdfFor(product) && <div class="product-pdf-action"><PdfLink href={josamPdfFor(product)!.url} productName={product.name} /></div>}
-          </article>
-        ))}
+            {showPrevostBanner ? <>
+              <PrevostQuoteBanner productName={product.name} lang={lang} />
+              <a class="btn outline-dark" href={detailHref}>{en ? 'Etapel product sheet' : 'Ficha Etapel'}</a>
+            </> : <>
+              <a class="product-detail-link" href={detailHref}>
+                <div class="product-image">
+                  <img src={product.image} alt={product.name} loading="lazy" />
+                </div>
+                <div class="product-body">
+                  <small>
+                    {en ? catalogLineTranslation(product.catalogLine || product.interest || product.category) : (product.catalogLine || product.interest || product.category)}
+                    {product.catalogSubline ? ` · ${en ? catalogLineTranslation(product.catalogSubline) : product.catalogSubline}` : ''}
+                  </small>
+                  <h3>{product.name}</h3>
+                  <p>{en ? englishSummary(product) : product.summary}</p>
+                  {product.slug === denairCompressor.slug && <p><strong>{en ? denairCompressor.powerLabelEn : denairCompressor.powerLabel}</strong></p>}
+                  {!josamPdfFor(product) && <span class="arrow">→</span>}
+                </div>
+              </a>
+              {josamPdfFor(product) && <div class="product-pdf-action"><PdfLink href={josamPdfFor(product)!.url} productName={product.name} /></div>}
+            </>}
+          </article>;
+        })}
       </div>
 
       <p class="empty" data-catalog-empty>{en ? 'No products match these filters.' : 'No hay productos con estos filtros.'}</p>
@@ -263,6 +272,20 @@ const englishSummary = (product: (typeof initialProducts)[number]) =>
     patternSelect?.addEventListener('change', applyFilters);
     nozzleSelect?.addEventListener('change', applyFilters);
     searchInput.addEventListener('input', applyFilters);
+    const prevostBanner = catalog.querySelector('.catalog-prevost-banner');
+    if (prevostBanner) {
+      document.querySelectorAll<HTMLAnchorElement>(`a[href$="#${prevostBanner.id}"]`).forEach((link) => {
+        link.addEventListener('click', (event) => {
+          if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          if (link.pathname !== location.pathname || link.search !== location.search) return;
+          searchInput.value = '';
+          if (patternSelect) patternSelect.value = '';
+          if (nozzleSelect) nozzleSelect.value = '';
+          interestSelect.value = new URL(link.href).searchParams.get('tipo') || '';
+          interestSelect.dispatchEvent(new Event('change'));
+        });
+      });
+    }
     applyFilters();
   });
 </script>

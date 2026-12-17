@@ -1,10 +1,10 @@
 ---
 import { languagePath } from '../lib/languageRoutes.mjs';
 import { isSataFinder, sataFinderUrl } from '../lib/sataParts.mjs';
-import { catalogProducts } from '../data/products';
+import { catalogProducts, productDetailPath } from '../data/products';
 import { productFamilies, type ProductFamily } from '../data/productLines';
 import { catalogLinesForFamily, catalogLinesForProduct } from '../data/catalogHierarchy';
-import { isCatalogProductVisible } from '../lib/catalogPresentation.mjs';
+import { denairCompressor, hasPrevostQuoteBanner, prevostAirNetwork, topLevelCatalogProducts } from '../lib/catalogPresentation.mjs';
 
 interface Props {
   family?: ProductFamily;
@@ -14,6 +14,7 @@ interface Props {
 const { family, lang = 'es' } = Astro.props as Props;
 const en = lang === 'en';
 const families = family ? [family] : productFamilies;
+const menuProducts = topLevelCatalogProducts(catalogProducts);
 const familyEnglish: Record<string, { title: string; description: string }> = {
   'pintura-y-aplicacion': { title: 'Paint & application', description: 'Professional paint application equipment, systems and accessories.' },
   'preparacion-y-acabado': { title: 'Preparation & finishing', description: 'Professional sanding, extraction, polishing and finishing systems.' },
@@ -31,8 +32,8 @@ const familyEnglish: Record<string, { title: string; description: string }> = {
 
 const groupsFor = (item: ProductFamily) => {
   return catalogLinesForFamily(item.slug).map((line) => {
-    const products = catalogProducts.filter(
-      (product) => isCatalogProductVisible(product) && product.familySlug === item.slug && catalogLinesForProduct(product).includes(line.name)
+    const products = menuProducts.filter(
+      (product) => product.familySlug === item.slug && catalogLinesForProduct(product).includes(line.name)
     );
     return {
       ...line,
@@ -40,6 +41,7 @@ const groupsFor = (item: ProductFamily) => {
         ? 'Tecnología de filtros SATA y filtros para cabinas'
         : line.name,
       products,
+      compressor: products.find((product) => product.slug === denairCompressor.slug),
       image: products.find((product) => product.image)?.image || item.image
     };
   });
@@ -48,6 +50,14 @@ const groupsFor = (item: ProductFamily) => {
 const lineHref = (group: ReturnType<typeof groupsFor>[number], item?: ProductFamily) => {
   if (group.externalHref) return isSataFinder(group.externalHref) ? sataFinderUrl(lang) : group.externalHref;
   if (group.contactOnly) return en ? '/en/contact#contact-form' : '/contacto#formulario-contacto';
+  if (group.compressor) {
+    const path = productDetailPath(group.compressor);
+    return en ? languagePath(path) : path;
+  }
+  if (item?.slug === prevostAirNetwork.familySlug && group.name === prevostAirNetwork.line && group.products.some(hasPrevostQuoteBanner)) {
+    const familyHref = en ? languagePath(item.href) : item.href;
+    return `${familyHref}?tipo=${encodeURIComponent(group.name)}#${prevostAirNetwork.bannerId}`;
+  }
   if (en) return `${item ? languagePath(item.href) : "/en/product-lines"}?tipo=${encodeURIComponent(group.name)}#product-catalog`;
   return `${item?.href || ''}?tipo=${encodeURIComponent(group.name)}#catalogo-productos`;
 };
@@ -86,9 +96,10 @@ const sectionsFor = (item: ProductFamily) => {
                     <small>{en ? 'Product line' : 'Línea de producto'}</small>
                     <h3>{en ? group.nameEn : group.displayName}</h3>
                     {group.sublines.length > 0 && <p class="line-sublines">{group.sublines.map((subline) => en ? subline.nameEn : subline.name).join(' · ')}</p>}
+                    {group.compressor && <p class="line-sublines">{en ? denairCompressor.powerLabelEn : denairCompressor.powerLabel}</p>}
                     <span>
-                      {group.externalHref
-                        ? (en ? 'Open finder' : 'Abrir buscador')
+                      {group.externalHref || group.compressor
+                        ? isSataFinder(group.externalHref) ? (en ? 'Open finder' : 'Abrir buscador') : (en ? 'View products' : 'Ver productos')
                         : group.contactOnly
                           ? (en ? 'Contact us' : 'Contáctanos')
                           : `${group.products.length} ${en ? (group.products.length === 1 ? 'product' : 'products') : (group.products.length === 1 ? 'producto' : 'productos')}`}
@@ -123,9 +134,13 @@ const sectionsFor = (item: ProductFamily) => {
         {families.map((item) => {
           const groups = groupsFor(item);
           const translation = familyEnglish[item.slug];
+          const prevostLine = item.slug === prevostAirNetwork.familySlug && groups.find(
+            (group) => group.name === prevostAirNetwork.line && group.products.some(hasPrevostQuoteBanner)
+          );
+          const photoHref = prevostLine ? lineHref(prevostLine, item) : en ? languagePath(item.href) : item.href;
           return (
             <article class="family-directory-card">
-              <a class="family-directory-image" href={en ? languagePath(item.href) : item.href}>
+              <a class="family-directory-image" href={photoHref}>
                 <img src={item.image} alt={translation?.title || item.title} loading="lazy" />
               </a>
               <div class="family-directory-copy">

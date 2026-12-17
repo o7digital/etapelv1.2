@@ -1,4 +1,5 @@
 import type { CatalogProduct } from './productTypes';
+import { denairCompressor } from '../lib/catalogPresentation.mjs';
 
 export type CatalogFamilySlug = string;
 
@@ -27,7 +28,7 @@ export const catalogHierarchy: CatalogLineDefinition[] = [
   { familySlug: 'equipo-mayor', section: 'Enderezado de carrocería', sectionEn: 'Body straightening', name: 'Accesorios Car-O-Liner', nameEn: 'Car-O-Liner accessories', sublines: children(['Mordazas de chasis', 'Chassis clamps'], ['EVO 1, 2 y 3', 'EVO 1, 2 and 3'], ['GYS 10T PRO', 'GYS 10T PRO']) },
   { familySlug: 'equipo-mayor', section: 'Enderezado de carrocería', sectionEn: 'Body straightening', name: 'Alineación y enderezado de vehículos pesados', nameEn: 'Heavy-vehicle alignment and straightening', sublines: children(['Cam-Aligner', 'Cam-Aligner'], ['Frame Press', 'Frame Press'], ['Inductor de calor', 'Heat inductor']) },
   { familySlug: 'equipo-mayor', section: 'Aire comprimido', sectionEn: 'Compressed air', name: 'Líneas de aire comprimido', nameEn: 'Compressed-air lines', sublines: children(['Prevost', 'Prevost']) },
-  { familySlug: 'equipo-mayor', section: 'Aire comprimido', sectionEn: 'Compressed air', name: 'Compresores Denair', nameEn: 'Denair compressors', sublines: children(['Compresor con secador integrado', 'Compressor with integrated dryer']) },
+  { familySlug: 'equipo-mayor', section: 'Aire comprimido', sectionEn: 'Compressed air', name: 'Compresores Denair', nameEn: 'Denair compressors', sublines: children([denairCompressor.subline, denairCompressor.sublineEn]) },
   { familySlug: 'equipo-mayor', section: 'Mecánica', sectionEn: 'Mechanical service', name: 'Rampas y elevadores EAE', nameEn: 'EAE lifts', sublines: children(['EAE', 'EAE']) },
   { familySlug: 'equipo-mayor', section: 'Mecánica', sectionEn: 'Mechanical service', name: 'Alineadoras', nameEn: 'Wheel aligners', sublines: children(['Hofmann', 'Hofmann']) },
   { familySlug: 'equipo-mayor', section: 'Mecánica', sectionEn: 'Mechanical service', name: 'Desmontadoras', nameEn: 'Tire changers', sublines: children(['Bright', 'Bright']) },
@@ -53,7 +54,7 @@ export const catalogHierarchy: CatalogLineDefinition[] = [
   { familySlug: 'pintura', section: 'Pintura y Aplicación', sectionEn: 'Paint & application', name: 'Buscador de refacciones SATA', nameEn: 'SATA spare-parts finder', sublines: [], externalHref: 'https://www.sata.com/es/servicio/buscador-de-recambios/' },
   { familySlug: 'pintura', section: 'Pintura y Aplicación', sectionEn: 'Paint & application', name: 'Accesorios pistolas', nameEn: 'Spray gun accessories', sublines: children(['Adam', 'Adam'], ['Sistemas de depósito', 'Cup systems'], ['Lavadoras de pistola', 'Spray-gun cleaners']) },
   { familySlug: 'pintura', section: 'Pintura y Aplicación', sectionEn: 'Paint & application', name: 'Protección respiratoria', nameEn: 'Respiratory protection', sublines: children(['SATA air vision 5000', 'SATA air vision 5000'], ['Air star F 2.0', 'Air star F 2.0'], ['Air star C', 'Air star C'], ['Air star F', 'Air star F']) },
-  { familySlug: 'pintura', section: 'Pintura y Aplicación', sectionEn: 'Paint & application', name: 'Tecnología de filtros y aire comprimido', nameEn: 'Filtration and compressed air', sublines: children(['Filtros SATA', 'SATA filters'], ['Filtros para cabina', 'Spray-booth filters'], ['Prevost', 'Prevost']) },
+  { familySlug: 'pintura', section: 'Pintura y Aplicación', sectionEn: 'Paint & application', name: 'Tecnología de filtros y aire comprimido', nameEn: 'Filtration and compressed air', sublines: children(['Filtros SATA', 'SATA filters'], ['Filtros para cabina', 'Spray-booth filters']) },
   { familySlug: 'pintura', section: 'Pintura', sectionEn: 'Paint', name: 'PPG automotriz', nameEn: 'PPG automotive coatings', sublines: children(['Deltron', 'Deltron'], ['Autolux', 'Autolux'], ['Envirobase', 'Envirobase']) },
   { familySlug: 'pintura', section: 'Pintura', sectionEn: 'Paint', name: 'PPG industrial', nameEn: 'PPG industrial coatings', sublines: children(['Versolon', 'Versolon']) },
   { familySlug: 'pintura', section: 'Pintura', sectionEn: 'Paint', name: 'Lámparas de igualación', nameEn: 'Colour-matching lights', sublines: children(['Scangrip', 'Scangrip']) },
@@ -130,7 +131,7 @@ const sublineFor = (product: CatalogProduct, line: string) => {
   if (line === 'Accesorios Car-O-Liner') return slug.includes('b731') ? 'Mordazas de chasis' : 'EVO 1, 2 y 3';
   if (line === 'Alineación y enderezado de vehículos pesados') return slug.includes('cam-alinger') ? 'Cam-Aligner' : product.name;
   if (line === 'Líneas de aire comprimido') return 'Prevost';
-  if (line === 'Compresores Denair') return 'Compresor con secador integrado';
+  if (line === 'Compresores Denair') return denairCompressor.subline;
   if (['Rampas y elevadores EAE', 'Alineadoras', 'Desmontadoras', 'Balanceadoras', 'ADAS', 'Escáner', 'Aire acondicionado'].includes(line)) return product.brand;
   if (line === 'Lámparas infrarrojas') return product.brand === 'Solary' ? 'Solary' : 'IRT';
   if (line === 'Sistemas de lijado') return /aspirador/i.test(product.name) ? 'Aspiradoras' : 'Lijadoras';

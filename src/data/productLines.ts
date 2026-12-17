@@ -1,4 +1,5 @@
 import { cmsCollection } from '../lib/cms.mjs';
+import { denairCompressor } from '../lib/catalogPresentation.mjs';
 export interface ProductFamily {
   slug: string;
   title: string;
@@ -30,7 +31,7 @@ export const localProductFamilies: ProductFamily[] = [
   family('enderezado-de-carroceria', 'Enderezado de carrocería', 'Equipos de enderezado, medición y alineación para automóviles y vehículos pesados.', '/images/products/client-catalog/benchracktm-versa.webp', ['Bancos de enderezado', 'Equipos de medición', 'Accesorios Car-O-Liner', 'Vehículos pesados']),
   family('desabollado-de-carroceria', 'Desabollo de carrocería', 'Soluciones de desabollo, soldadura, tracción y reparación de plásticos.', '/images/products/client-catalog/gyspot-3902.webp', ['Automóviles y SUV', 'Vehículos pesados', 'Reparación de plásticos']),
   family('cargadores-y-arrancadores-de-baterias', 'Cargadores y arrancadores de baterías', 'Equipos para carga, arranque y prueba de baterías.', '/images/products/client-catalog/gysflash-101-12-cnt-fv-5m-cables.webp', ['Cargadores', 'Arrancadores', 'Probadores de baterías']),
-  family('compresores-y-linea-de-aire-comprimido', 'Compresores y línea de aire comprimido', 'Compresores Denair y redes de aire comprimido Prevost para talleres profesionales.', '/images/products/client-catalog/denair-compresor-integrado.webp', ['Líneas de aire comprimido', 'Compresores Denair']),
+  family(denairCompressor.familySlug, 'Compresores y línea de aire comprimido', 'Compresores Denair y redes de aire comprimido Prevost para talleres profesionales.', denairCompressor.image, ['Líneas de aire comprimido', 'Compresores Denair']),
   family('pintura', 'Pintura', 'Pinturas automotrices, industriales y en polvo para procesos profesionales.', '/images/products/client-catalog/envirobase-high-performance.webp', ['PPG automotriz', 'PPG industrial', 'Lámparas de igualación', 'Pintura en polvo']),
   family('mecanica', 'Mecánica', 'Equipos de elevación, diagnóstico, ruedas, aire acondicionado y calibración ADAS.', '/images/products/client-catalog/geoliner-630.webp', ['Rampas y elevadores', 'Escáner', 'Alineadoras', 'Desmontadoras', 'Balanceadoras', 'Aire acondicionado', 'ADAS']),
   family('consumibles-de-pintura', 'Consumibles de pintura', 'Abrasivos, enmascarado, pulimento, protección personal y consumibles de aplicación.', '/images/products/client-catalog/cinta-de-enmascarar-premium.webp', ['Lijas', 'Enmascarado', 'Pulimento', 'Seguridad personal', 'Otros']),

@@ -1,4 +1,5 @@
 import type { CatalogProduct } from './productTypes';
+import { denairCompressor, prevostAirNetwork } from '../lib/catalogPresentation.mjs';
 
 interface ClientCatalogSeed {
   slug: string;
@@ -943,18 +944,26 @@ const clientCatalogSeeds: ClientCatalogSeed[] = [
   },
   {
     "slug": "sistemas-de-traccion-para-enderezado",
-    "name": "Sistemas de traccion para enderezado",
-    "brand": "TELWIN",
+    "name": "AIRFIX DRAW ALIGNER",
+    "brand": "GYS",
     "familySlug": "soldadura-y-enderezado",
     "division": "Desabollo de carroceria",
     "category": "Desabollo de carroceria auto y SUV",
-    "sourceUrl": "https://www.telwin.com/intl/es/productos/sistemas-smart-repair/804930",
-    "image": "/images/products/verified/catalogo-sistemas-de-traccion-para-enderezado.webp",
-    "specs": [],
+    "sourceUrl": "https://www.gys.fr/prod-077379-K723/_K723/AIRFIX/it?lang=it",
+    "image": "/images/products/client-catalog/gys-airfix-draw-aligner.webp",
+    "summary": "Columna de tracción GYS AIRFIX DRAW ALIGNER para desabollado de carrocerías con fijación por vacío.",
+    "description": "AIRFIX DRAW ALIGNER de GYS es una columna de tracción para desabollado de carrocerías. Se fija al suelo por vacío mediante aire comprimido y permite ajustar la altura de tracción sin herramientas.",
+    "specs": [
+      { "label": "Referencia", "value": "077379" },
+      { "label": "Fuerza de tracción", "value": "350 kg" },
+      { "label": "Altura máxima de tracción", "value": "1.30 m" },
+      { "label": "Presión de aire", "value": "5–8 bar" },
+      { "label": "Peso", "value": "31 kg" }
+    ],
     "downloads": [
       {
         "label": "Información del fabricante",
-        "url": "https://www.telwin.com/intl/es/productos/sistemas-smart-repair/804930"
+        "url": "https://www.gys.fr/prod-077379-K723/_K723/AIRFIX/it?lang=it"
       }
     ]
   },
@@ -1800,7 +1809,7 @@ const clientCatalogSeeds: ClientCatalogSeed[] = [
     "division": "Cargadores  y arrancadores de  baterias",
     "category": "Líneas de aire comprimido",
     "sourceUrl": "https://www.prevost.es/redes-aire-comprimido-53386",
-    "image": "/images/products/client-catalog/redes-aire-comprimido.webp",
+    "image": prevostAirNetwork.image,
     "specs": [],
     "downloads": [
       {
@@ -1811,33 +1820,38 @@ const clientCatalogSeeds: ClientCatalogSeed[] = [
   },
   {
     "slug": "compresor-de-tornillo-denair-con-secador-integrado",
-    "name": "Compresor de tornillo DENAIR con secador integrado",
+    "name": "Compresor de tornillo DENAIR VSD estándar",
     "brand": "Denair",
     "familySlug": "mecanica-y-aire",
     "division": "Cargadores  y arrancadores de  baterias",
     "category": "Compresores Denair",
-    "sourceUrl": "",
-    "image": "/images/products/client-catalog/denair-compresor-integrado.webp",
+    "sourceUrl": denairCompressor.url,
+    "image": denairCompressor.image,
+    "gallery": [
+      denairCompressor.image,
+      "/images/products/client-catalog/denair-vsd-estandar-vista.webp",
+      "/images/products/client-catalog/denair-vsd-estandar-produccion.webp"
+    ],
     "specs": [
       {
-        "label": "Potencia disponible",
-        "value": "5.5 a 22 kW"
+        "label": "Presión de trabajo",
+        "value": "7.5–13 bar (109–189 psig)"
       },
       {
-        "label": "Presión máxima",
-        "value": "8 a 15.5 bar"
+        "label": "Caudal de aire libre (FAD) de la gama",
+        "value": "0.43–74.49 m³/min (16–2630 cfm)"
       },
       {
-        "label": "Depósito de aire",
-        "value": "270 o 500 L según modelo"
+        "label": "Potencia de la gama",
+        "value": "5.5–400 kW (7.5–550 HP)"
       },
       {
-        "label": "Nivel sonoro",
-        "value": "62 a 66 dB(A) según modelo"
+        "label": "Modelos en Etapel",
+        "value": "DVA-11: 15 HP (11 kW) · DVA-15: 20 HP (15 kW) · DVA-18: 25 HP (18.5 kW)"
       },
       {
-        "label": "Protección del motor",
-        "value": "IP54 / IP55"
+        "label": "Caudal FAD a 7.5 bar y 60 Hz",
+        "value": "DVA-11: 1.00–1.66 m³/min · DVA-15: 1.52–2.53 m³/min · DVA-18: 2.18–3.63 m³/min"
       }
     ],
     "downloads": []
@@ -4957,17 +4971,17 @@ const workbookProductCopy: Record<string, Pick<CatalogProduct, 'summary' | 'desc
     ]
   },
   'compresor-de-tornillo-denair-con-secador-integrado': {
-    summary: 'Compresor de tornillo Denair compacto con secador refrigerativo integrado.',
-    description: 'Solución de aire comprimido todo en uno que integra compresor, separación de condensados, secador refrigerativo y control inteligente en un conjunto compacto para talleres con espacio limitado.',
+    summary: 'Compresor de tornillo con variador de velocidad para redes con consumo de aire variable.',
+    description: 'El DENAIR VSD estándar adapta la velocidad del motor a la demanda de aire de la instalación. Así ajusta el caudal suministrado y ayuda a mantener una presión estable cuando el consumo del taller cambia.',
     highlights: [
-      'Secador refrigerativo integrado para reducir humedad y condensados.',
-      'Controlador inteligente multilingüe con historial de fallas y avisos de servicio.',
-      'Tren motriz de 5 a 22 kW, disponible con transmisión por banda o directa.'
+      'El variador ajusta automáticamente la velocidad del motor a la demanda de aire.',
+      'El arranque suave limita el pico de corriente al encender el compresor.',
+      'Etapel ofrece configuraciones de 15, 20 y 25 HP.'
     ],
     detailBlocks: [
-      { title: 'Tratamiento del aire', body: 'El separador tipo spin-on y el secador refrigerativo integrado ayudan a entregar aire más seco y estable al proceso.' },
-      { title: 'Construcción industrial', body: 'Motor TEFC de alta eficiencia con protección IP54/IP55, unidad de tornillo Denair, acero de origen estadounidense y rodamientos SKF.' },
-      { title: 'Operación exigente', body: 'El conjunto está diseñado para trabajar en ambientes de hasta 55 °C. Etapel puede dimensionar capacidad, presión, depósito y red según la demanda real.' }
+      { title: 'Caudal variable', body: 'Cuando baja el consumo de aire, el compresor reduce su velocidad. Esto ayuda a reducir el consumo eléctrico durante los periodos de menor demanda.' },
+      { title: 'Arranque suave', body: 'El variador aumenta la velocidad de forma progresiva para limitar los picos de corriente durante el arranque.' },
+      { title: 'Selección del compresor', body: 'El caudal de cada modelo depende de la presión de trabajo y de la frecuencia de alimentación. Etapel puede ayudarte a dimensionar el equipo según el consumo y la presión de tu red.' }
     ]
   }
 };
@@ -4993,9 +5007,7 @@ export const clientCatalogProducts: CatalogProduct[] = uniqueClientCatalogSeeds.
   const image = seed.image === '/images/products/sata/catalog/rps-the-original.webp'
     ? '/images/products/sata/imported/rps-the-original.webp'
     : seed.image;
-  const gallery = seed.gallery || (seed.brand === 'Denair'
-    ? [image, '/images/products/client-catalog/denair-compresor-integrado-vista.webp']
-    : [image]);
+  const gallery = seed.gallery || [image];
   const technicalSpecs = [
     { label: 'Marca', value: seed.brand },
     { label: 'División', value: division },
