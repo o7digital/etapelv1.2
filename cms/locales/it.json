@@ -1,11 +1,6 @@
 {
   "locale": "it",
   "translations": {
-    "Más información": "Maggiori informazioni",
-    "Cotiza filtros para tu cabina": "Richiedi un preventivo per i filtri della cabina",
-    "Indica qué filtros o servicio necesitas y déjanos tus datos de contacto.": "Indica i filtri o il servizio di cui hai bisogno e lascia i tuoi recapiti.",
-    "Puedo ayudarte a solicitar filtros o mantenimiento para tu cabina. Completa el formulario.": "Posso aiutarti a richiedere filtri o manutenzione per la tua cabina di verniciatura. Compila il modulo.",
-    "Tipo de filtro, medidas o servicio (opcional)": "Tipo di filtro, dimensioni o servizio richiesto (facoltativo)",
     "0.43–74.49 m³/min (16–2630 cfm)": "0.43–74.49 m³/min (16–2630 cfm)",
     "5.5–400 kW (7.5–550 HP)": "5.5–400 kW (7.5–550 HP)",
     "7.5–13 bar (109–189 psig)": "7.5–13 bar (109–189 psig)",

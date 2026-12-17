@@ -1,12 +1,5 @@
-const excludedCatalogSlugs = new Set([
-  'catalogo-tecnologia-de-filtros-y-aire-comprimido-prevost',
-  'catalogo-bolsa',
-  'catalogo-piso',
-  'catalogo-filtro-techo',
-]);
-
 export const isCatalogProductVisible = product =>
-  product.catalogVisible !== false && !excludedCatalogSlugs.has(product.slug);
+  product.catalogVisible !== false && product.slug !== 'catalogo-tecnologia-de-filtros-y-aire-comprimido-prevost';
 
 export const denairCompressor = {
   slug: 'catalogo-compresor-de-tornillo-denair-con-secador-integrado',
