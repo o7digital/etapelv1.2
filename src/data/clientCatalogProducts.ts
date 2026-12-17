@@ -2542,7 +2542,7 @@ const clientCatalogSeeds: ClientCatalogSeed[] = [
   },
   {
     "slug": "compuestos-para-pulido",
-    "name": "Compuestos para pulido",
+    "name": "Compuesto para Pulido RUPES",
     "brand": "RUPES",
     "familySlug": "consumibles",
     "division": "Consumibles pintura",
@@ -2571,7 +2571,7 @@ const clientCatalogSeeds: ClientCatalogSeed[] = [
   },
   {
     "slug": "pulimento-de-corte-g3-premium",
-    "name": "pulimento de corte g3 premium",
+    "name": "Pulimento FARECLA",
     "brand": "Farécla",
     "familySlug": "consumibles",
     "division": "Consumibles pintura",
@@ -2588,7 +2588,7 @@ const clientCatalogSeeds: ClientCatalogSeed[] = [
   },
   {
     "slug": "compounds",
-    "name": "Compounds",
+    "name": "Pulimiento DETROIT",
     "brand": "Detroit Surface Care",
     "familySlug": "consumibles",
     "division": "Consumibles pintura",
@@ -2605,7 +2605,7 @@ const clientCatalogSeeds: ClientCatalogSeed[] = [
   },
   {
     "slug": "borlas-frecla",
-    "name": "borlas Frecla",
+    "name": "BORLAS FARECLA",
     "brand": "Farécla",
     "familySlug": "consumibles",
     "division": "Consumibles pintura",

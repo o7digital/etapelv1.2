@@ -659,4 +659,25 @@ export const localCatalogProducts: CatalogProduct[] = sourceCatalogProducts
   }))
   .sort((a, b) => (a.catalogOrder ?? 999) - (b.catalogOrder ?? 999));
 
-export const catalogProducts: CatalogProduct[] = cmsCollection('etapel_products', localCatalogProducts);
+const previousPolishingNames = new Map([
+  ['catalogo-compuestos-para-pulido', 'Compuestos para pulido'],
+  ['catalogo-pulimento-de-corte-g3-premium', 'pulimento de corte g3 premium'],
+  ['catalogo-compounds', 'Compounds'],
+  ['catalogo-borlas-frecla', 'borlas Frecla'],
+]);
+
+export const catalogProducts: CatalogProduct[] = cmsCollection('etapel_products', localCatalogProducts)
+  .map((product: CatalogProduct) => {
+    const previousName = previousPolishingNames.get(product.slug);
+    if (!previousName || product.name !== previousName) return product;
+
+    const updated = localCatalogProducts.find(({ slug }) => slug === product.slug);
+    if (!updated) return product;
+    const { name, summary, description } = updated;
+    return {
+      ...product,
+      name,
+      summary: product.summary === summary.replace(name, previousName) ? summary : product.summary,
+      description: product.description === description.replace(name, previousName) ? description : product.description,
+    };
+  });

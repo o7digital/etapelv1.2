@@ -159,7 +159,10 @@ const sublineFor = (product: CatalogProduct, line: string) => {
   if (line === 'Pintura en polvo') return 'PPG';
   if (line === 'Lijas') return product.brand === 'Etapel' ? 'Tecnología cerámica' : product.brand === 'Kovax' ? 'Tecnología de óxido de aluminio' : 'Sistema de lijado para pulir';
   if (line === 'Enmascarado') return /papel/i.test(product.name) ? 'Papel' : /cinta/i.test(product.name) ? 'Masking' : /pl[aá]stico/i.test(product.name) ? 'Plástico' : 'Protectores';
-  if (line === 'Pulimento') return /borlas frecla/i.test(product.name) ? 'Borlas Farécla' : /almohadillas/i.test(product.name) ? 'Borlas RUPES' : 'Pulimentos';
+  if (line === 'Pulimento') {
+    if (slug === 'catalogo-borlas-frecla' || /borlas frecla/i.test(product.name)) return 'Borlas Farécla';
+    return /almohadillas/i.test(product.name) ? 'Borlas RUPES' : 'Pulimentos';
+  }
   if (line === 'Seguridad personal') return /glove/i.test(product.name) ? 'Guantes' : /overall/i.test(product.name) ? 'Overoles' : 'Mascarillas';
   if (line === 'Otros') return /coladores/i.test(product.name) ? 'Coladores' : /rps/i.test(product.name) ? 'Vasos RPS SATA' : /paper spray samples/i.test(product.name) ? 'Tarjetas de cartón para prueba de color' : /metal spray samples/i.test(product.name) ? 'Tarjetas de lámina para prueba de color' : /toallitas/i.test(product.name) ? 'Toallas de limpieza' : 'Coagulante para lavadoras base agua';
   if (line === 'Masillas y rellenadores') return slug.includes('masilla-acrilica') ? 'Everglaze, tubo rojo de 1 lb' : product.name;
