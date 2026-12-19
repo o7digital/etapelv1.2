@@ -15,29 +15,83 @@ const sourceTag = source => `<span class="sales-source source-${source}">${chann
 const sources = lead => [...new Set(lead.events.map(item => item.source))].map(sourceTag).join(' ');
 const nextContact = lead => lead.next_contact ? date(lead.next_contact + 'T12:00:00Z') : 'Sin fecha';
 
-export function mountSales(main,view,{request,notify,escapeHtml:h,icon}) {
+const shortDate = new Intl.DateTimeFormat('es-MX',{timeZone:'America/Mexico_City',day:'numeric',month:'short'});
+const stamp = value => Number.isFinite(Date.parse(value)) ? shortDate.format(new Date(value)) : '—';
+const dayKey = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'});
+const open = lead => !['won','lost'].includes(lead.stage);
+const initials = name => name.trim().split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase();
+const portrait = (lead,h,icon) => `<span aria-hidden="true" class="sales-avatar ${lead.isLead ? 'color-'+parseInt(lead.id.slice(0,4),16)%6 : ''}">${lead.isLead ? h(initials(lead.name)) : icon('user')}</span>`;
+const entries = data => data.leads.flatMap(lead => lead.events.map(event => ({lead,event})))
+  .sort((a,b) => (Date.parse(b.event.at) || 0) - (Date.parse(a.event.at) || 0)).map((item,index) => ({...item,index}));
+function warnings(data) {
+  const messages = [];
+  if (!data.olivia) messages.push('Olivia IA no está disponible. La lista está incompleta.');
+  if (data.formspree === 'error') messages.push('No se pudo consultar el historial de Formspree.');
+  if (data.formspree === 'stale') messages.push('Formspree no está disponible. Se muestra la última consulta.');
+  return messages.join(' ');
+}
+function volumeChart(inbox, now) {
+  const today = Date.parse(dayKey.format(now) + 'T12:00:00Z');
+  const days = Array.from({length:14},(_,i)=>new Date(today-(13-i)*86400000));
+  const daily = new Map(days.map(d=>[dayKey.format(d),0]));
+  for (const {event} of inbox) {
+    if (!Number.isFinite(Date.parse(event.at))) continue;
+    const key = dayKey.format(new Date(event.at));
+    if (daily.has(key)) daily.set(key,daily.get(key)+1);
+  }
+  const counts = [...daily.values()], max = Math.max(...counts,1);
+  const total = counts.reduce((sum,n)=>sum+n,0);
+  return `<div class="activity-title"><span><b>${total}</b> ${total===1?'solicitud':'solicitudes'}</span><small>Últimos 14 días</small></div>
+    <div class="activity-graph">${days.map((day,i)=>{
+      const n = counts[i], height = n ? Math.max(5, n/max*72) : 2;
+      return `<div title="${stamp(day.toISOString())} · ${n}" aria-label="${stamp(day.toISOString())}, ${n}">
+        <svg viewBox="0 0 32 96" aria-hidden="true"><rect x="5" width="22" rx="4" y="${96-height}" height="${height}"/>
+        ${n ? `<text x="16" y="${89-height}" text-anchor="middle">${n}</text>` : ''}</svg>
+        <small>${day.getUTCDate()}</small></div>`;
+    }).join('')}</div>`;
+}
+export function salesOverview(data,h,icon,now=new Date()) {
+  const inbox = entries(data), recent = inbox.slice(0,4);
+  const leads = data.leads.filter(lead=>lead.isLead);
+  const totals = [['inbox','Solicitudes',inbox.length],['leads','Leads',leads.length],['crm','En proceso',leads.filter(open).length]];
+  const html = `<div class="sales-status" role="status">${warnings(data)}</div>
+    <div class="highlights">
+    <article class="panel activity"><header><h2>Actividad comercial</h2><a href="#crm">Ver CRM ${icon('forward')}</a></header>
+      <div class="totals">${totals.map(([key,label,value])=>`<a href="#${key}"><span>${icon(key)}${label}</span><b>${value}</b></a>`).join('')}</div>
+      ${volumeChart(inbox,now)}
+    </article>
+    <article class="panel latest"><header><h2>Últimas solicitudes</h2><a href="#inbox">Ver todas ${icon('forward')}</a></header>
+      ${recent.map(({event,lead},i)=>`<button data-recent="${i}">${portrait(lead,h,icon)}
+        <span><b>${h(lead.name)}</b><small>${h(event.subject)}</small></span><time>${stamp(event.at)}</time>${icon('right')}</button>`).join('') || '<p class="empty">Aún no hay solicitudes.</p>'}
+    </article></div>`;
+  return {html,recent:recent.map(({lead,event})=>({lead:{id:lead.id},event:{at:event.at,source:event.source}}))};
+}
+
+export function mountSales(main,view,{request,notify,escapeHtml:h,icon,requestedThread}) {
   const root = document.createElement('section');
   root.className = 'sales';
   main.replaceChildren(root);
   const $ = selector => root.querySelector(selector);
-  let data, leads, inbox, selected, loading = false, dirty = false, saving = false, dragged;
-  const avatar = lead => `<span class="sales-avatar ${lead.isLead ? 'identified' : ''}">${lead.isLead ? h(lead.name.slice(0,1).toUpperCase()) : icon('about')}</span>`;
-  const identity = lead => `<span class="sales-person">${avatar(lead)}<span><b>${h(lead.name)}</b><small>${h(lead.company || lead.email || lead.phone)}</small></span></span>`;
+  let data, leads, inbox, selected = requestedThread, loading = false, dirty = false, saving = false, dragged;
+  let reading = Boolean(requestedThread);
+  const avatar = lead => portrait(lead,h,icon);
+  const identity = lead => `<span class="sales-person">${avatar(lead)}<span><b>${h(lead.name)}</b>${lead.company ? `<small>${h(lead.company)}</small>` : ''}</span></span>`;
   const contact = lead => {
-    const email = /^[^\s@?&#:]+@[^\s@?&#:]+$/.test(lead.email) ? `<a href="mailto:${h(lead.email)}">${h(lead.email)}</a>` : h(lead.email);
-    const phone = lead.phone ? `<a href="tel:${lead.phone.replace(/[^\d+]/g,'')}">${h(lead.phone)}</a>` : '';
-    return `<div class="sales-contact">${email} ${phone}</div>`;
+    const email = /^[^\s@?&#:]+@[^\s@?&#:]+$/.test(lead.email) ? `<a href="mailto:${h(lead.email)}">${icon('mail')}<span>${h(lead.email)}</span></a>` : h(lead.email);
+    const phone = lead.phone ? `<a href="tel:${lead.phone.replace(/[^\d+]/g,'')}">${icon('phone')}<span>${h(lead.phone)}</span></a>` : '';
+    return `<div class="sales-contact">${email}${phone}</div>`;
   };
   root.innerHTML = `<header class="page-heading">
-    <div><p class="eyebrow">ETAPEL · VENTAS</p><h1>${labels[view]}</h1><p class="sales-summary" aria-live="polite"></p></div>
-    <div class="sales-actions"><button class="button quiet" data-refresh>Actualizar ↻</button>
-      <button class="button dark" data-crm hidden>Abrir o7 PulseCRM ${icon('crm')}</button></div>
+    <div><h1>${labels[view]}</h1><p class="sales-summary" aria-live="polite"></p></div>
+    <div class="sales-actions"><span data-pending hidden title="El historial de Formspree aún no está conectado.">Formspree pendiente</span>
+      <button class="button quiet" aria-label="Actualizar" title="Actualizar" data-refresh>${icon('refresh')}</button>
+      <button class="button dark" data-crm hidden>${icon('crm')} o7 PulseCRM ${icon('arrow')}</button></div>
     </header>
     <div class="sales-status" role="status"></div>
     <div class="sales-filters" hidden>
-      <input type="search" placeholder="Buscar nombre, correo, teléfono o mensaje" aria-label="Buscar en ${labels[view]}">
+      <label class="searchbox">${icon('search')}<input type="search" placeholder="Buscar en ${labels[view]}…" aria-label="Buscar en ${labels[view]}"></label>
       <select aria-label="Origen" data-source><option value="">Todos los orígenes</option><option value="olivia">Olivia IA</option><option value="forms">Formularios y Formspree</option></select>
-      <select aria-label="Estado" data-filter><option value="">${view === 'inbox' ? 'Todas las solicitudes' : 'Todas las etapas'}</option>
+      <select aria-label="Estado" data-filter ${view==='crm'?'hidden':''}><option value="">${view === 'inbox' ? 'Todas las solicitudes' : 'Todas las etapas'}</option>
         ${view === 'inbox' ? '<option value="identified">Con lead</option><option value="anonymous">Sin identificar</option>' : ''}
         ${stageOptions()}</select>
       <b data-count aria-live="polite"></b>
@@ -65,19 +119,14 @@ export function mountSales(main,view,{request,notify,escapeHtml:h,icon}) {
   }
   function summary() {
     leads = data.leads.filter(lead => lead.isLead);
-    inbox = data.leads.flatMap(lead => lead.events.map(event => ({lead,event})))
-      .sort((a,b) => (Date.parse(b.event.at) || 0) - (Date.parse(a.event.at) || 0)).map((item,index) => ({...item,index}));
-    const active = leads.filter(lead => !['won','lost'].includes(lead.stage));
+    inbox = entries(data);
+    const active = leads.filter(open);
     $('.sales-summary').textContent = view === 'crm' ? `${active.length} oportunidades abiertas · ${leads.length} leads en total` :
       `${inbox.length} solicitudes · ${leads.length} leads · ${leads.filter(lead => lead.stage === 'new').length} nuevos`;
     $('[data-crm]').hidden = false;
     $('.sales-filters').hidden = false;
-    const warnings = [];
-    if (!data.olivia) warnings.push('Olivia IA no está disponible. La lista está incompleta.');
-    if (data.formspree === 'pending') warnings.push('Historial de Formspree pendiente de conexión.');
-    if (data.formspree === 'error') warnings.push('No se pudo consultar el historial de Formspree.');
-    if (data.formspree === 'stale') warnings.push('Formspree no está disponible. Se muestra la última consulta.');
-    $('.sales-status').textContent = warnings.join(' ');
+    $('[data-pending]').hidden = data.formspree !== 'pending';
+    $('.sales-status').textContent = warnings(data);
   }
   async function refresh(background = false) {
     if (loading || saving || dialog.open || pulse.open || dragged) return;
@@ -85,7 +134,7 @@ export function mountSales(main,view,{request,notify,escapeHtml:h,icon}) {
     $('[data-refresh]').disabled = true;
     try {
       const latest = await request('/api/sales');
-      if (!root.isConnected) return;
+      if (!root.isConnected || dialog.open || pulse.open || dragged) return;
       if (background && JSON.stringify(data) === JSON.stringify(latest)) return;
       data = latest;
       summary();
@@ -114,7 +163,7 @@ export function mountSales(main,view,{request,notify,escapeHtml:h,icon}) {
       ${item.page ? `<small class="sales-path">${h(item.page)}</small>` : ''}
       ${item.source === 'olivia' && item.subject && !item.messages.some(m => m.content.includes(item.subject)) ? `<p><b>Solicitud</b> ${h(item.subject)}</p>` : ''}
       ${item.details.map(([label,value]) => `<p><b>${h(label)}</b> ${h(value)}</p>`).join('')}
-      ${item.messages.map(m => `<div class="sales-message ${m.role}"><div><b>${roles[m.role]}</b><time>${time(m.at)}</time></div><p>${h(m.content)}</p></div>`).join('')}
+      ${item.messages.map(m => `<div class="sales-message ${m.role}"><div>${m.role==='ai'?icon('spark'):''}<b>${roles[m.role]}</b><time>${time(m.at)}</time></div><p>${h(m.content)}</p></div>`).join('')}
     </div>`;
   }
   function showInbox(rows) {
@@ -122,65 +171,91 @@ export function mountSales(main,view,{request,notify,escapeHtml:h,icon}) {
       row.lead.id === selected?.lead.id && row.event.at === selected.event.at && row.event.source === selected.event.source) || rows[0];
     const {lead,event} = selected;
     const list = rows.map(({lead,event,index}) => `<button class="sales-item" data-thread="${index}" aria-pressed="${selected.event === event}">
-      ${avatar(lead)}<span><b>${h(lead.name)}</b><small>${h(event.subject)}</small><span>${sourceTag(event.source)}<time>${date(event.at)}</time></span></span>
+      ${avatar(lead)}<span><span><b>${h(lead.name)}</b><time>${stamp(event.at)}</time></span><small>${h(event.subject)}</small>
+      <span>${sourceTag(event.source)}${lead.isLead ? tag(lead.stage) : ''}</span></span>
     </button>`).join('');
-    return `<div class="sales-inbox"><div class="sales-list">${list}</div>
-      <article class="sales-reader"><header><div><b>${h(lead.name)}</b> ${lead.isLead ? tag(lead.stage) : ''}${contact(lead)}</div>
-      <button class="button orange" data-lead="${lead.id}">${lead.isLead ? 'Ver lead' : 'Crear lead'} →</button></header>
+    return `<div class="sales-inbox panel ${reading?'reading':''}"><div class="sales-list">${list}</div>
+      <article class="sales-reader">
+      <header><button class="icon-button" aria-label="Volver a las solicitudes" data-back>${icon('right')}</button>
+        <div>${identity(lead)}${contact(lead)}</div>
+        <button class="button primary" data-lead="${lead.id}">${lead.isLead ? 'Ver lead' : 'Crear lead'} ${icon('forward')}</button>
+      </header>
       ${history(event)}</article></div>`;
   }
   function showLeads(rows) {
-    return `<div class="sales-table"><div class="sales-row sales-head"><span>Contacto</span><span>Última solicitud</span><span>Etapa</span><span>Seguimiento</span><span></span></div>
-    ${rows.map(lead => `<button class="sales-row" data-lead="${lead.id}">
-      ${identity(lead)}<span><b>${h(lead.events[0].subject)}</b><small>${date(lead.at)} · ${sources(lead)}</small></span>
-      ${tag(lead.stage)}<span>${h(lead.owner || 'Sin asignar')}<small>${nextContact(lead)}</small></span>${icon('arrow')}
-    </button>`).join('')}</div>`;
+    return `<div class="sales-table panel"><div class="sales-row sales-head"><span>Contacto</span><span>Última solicitud</span><span>Etapa</span><span>Seguimiento</span><span></span></div>
+    ${rows.map(lead => `<article class="sales-row">
+      <div>${identity(lead)}${contact(lead)}</div>
+      <div><b title="${h(lead.events[0].subject)}">${h(lead.events[0].subject)}</b><small>${sources(lead)} ${date(lead.at)}</small></div>
+      ${tag(lead.stage)}
+      <div class="followup">${lead.owner ? h(lead.owner) : 'Sin asignar'}<small>${icon('calendar')} ${nextContact(lead)}</small></div>
+      <button class="icon-button" data-lead="${lead.id}" aria-label="Ver ficha de ${h(lead.name)}">${icon('right')}</button>
+    </article>`).join('')}</div>`;
   }
-  function board(rows) {
-    return `<div class="sales-board">${stages.map(([stage,label]) => {
-      const cards = rows.filter(lead => lead.stage === stage);
-      return `<section data-stage="${stage}" class="tone-${stage}"><h2>${label}<small>${cards.length}</small></h2>
-      ${cards.map(lead => `<button class="sales-card" draggable="true" data-lead="${lead.id}">
+  function board(rows, filter) {
+    const visible = rows.filter(lead=>!filter || lead.stage===filter);
+    return `<div class="sales-board">
+      <div class="stage-strip" role="group" aria-label="Filtrar por etapa">
+        ${stages.map(([stage,label])=>`<button data-stage="${stage}" class="tone-${stage}" aria-pressed="${filter===stage}">
+          <span>${label}</span><b>${rows.filter(lead=>lead.stage===stage).length}</b>
+        </button>`).join('')}
+      </div>
+      <header><h2>${stageName[filter] || 'Todas las oportunidades'}</h2>
+        ${filter ? `<button data-clear>Ver todas ${icon('close')}</button>` : ''}
+        <small>${icon('move')} Arrastra una ficha a su nueva etapa</small>
+      </header>
+      <div class="sales-cards">${visible.map(lead=>`<button class="sales-card panel" draggable="true" data-lead="${lead.id}">
+        <span class="card-line">${tag(lead.stage)}<time>${stamp(lead.at)}</time>${icon('move')}</span>
         ${identity(lead)}<span class="sales-subject">${h(lead.events[0].subject)}</span>
-        <span>${sources(lead)}</span>
-        <small>${h(lead.owner || 'Sin asignar')} · ${nextContact(lead)}</small>
-      </button>`).join('') || '<div class="sales-drop">Sin leads</div>'}</section>`;
-    }).join('')}</div>`;
+        <span class="card-line">${sources(lead)}<span>${lead.next_contact ? icon('calendar')+' '+nextContact(lead) : h(lead.owner || 'Sin asignar')}</span>${icon('right')}</span>
+      </button>`).join('')}</div>
+      ${!visible.length ? `<div class="panel sales-empty">${filter ? 'No hay oportunidades en esta etapa.' : 'No hay oportunidades para esta selección.'}</div>` : ''}
+    </div>`;
   }
   function renderResults() {
     const source = $('[data-source]').value, filter = $('[data-filter]').value, query = normalize($('input[type=search]').value.trim());
     const matches = (lead,events) => {
-      if (filter === 'identified' ? !lead.isLead : filter === 'anonymous' ? lead.isLead : filter && (!lead.isLead || filter !== lead.stage)) return false;
+      if (view!=='crm' && (filter === 'identified' ? !lead.isLead : filter === 'anonymous' ? lead.isLead : filter && (!lead.isLead || filter !== lead.stage))) return false;
       if (source && !events.some(e => source === 'forms' ? e.source !== 'olivia' : e.source === source)) return false;
       return !query || normalize([lead.name,lead.email,lead.phone,lead.company,lead.owner,lead.notes,
         ...events.flatMap(e => [e.subject,e.page,...e.details.flat(),...e.messages.map(m => m.content)])].join(' ')).includes(query);
     };
     const rows = view === 'inbox' ? inbox.filter(({lead,event}) => matches(lead,[event])) : leads.filter(lead => matches(lead,lead.events));
-    $('[data-count]').textContent = `${rows.length} de ${view === 'inbox' ? inbox.length : leads.length}`;
+    const count = view==='crm' && filter ? rows.filter(lead=>lead.stage===filter).length : rows.length;
+    $('[data-count]').textContent = `${count} de ${view === 'inbox' ? inbox.length : leads.length}`;
     const offset = $('.sales-list')?.scrollTop || 0;
-    results.innerHTML = !rows.length && (view !== 'crm' || filter || query || source)
-      ? '<p class="sales-empty">No hay resultados para esta selección.</p>'
-      : view === 'inbox' ? showInbox(rows) : view === 'crm' ? board(rows) : showLeads(rows);
-    if ($('.sales-list')) $('.sales-list').scrollTop = offset;
+    const readerOffset = $('.sales-reader .sales-thread')?.scrollTop || 0;
+    const previous = selected;
+    results.innerHTML = view === 'crm' ? board(rows,filter) : !rows.length
+      ? '<p class="sales-empty panel">No hay resultados para esta selección.</p>'
+      : view === 'inbox' ? showInbox(rows) : showLeads(rows);
+    if ($('.sales-list')) {
+      $('.sales-list').scrollTop = offset;
+      if (previous?.event.at===selected.event.at && previous?.lead.id===selected.lead.id)
+        $('.sales-reader .sales-thread').scrollTop = readerOffset;
+    }
   }
   function openLead(lead) {
     dirty = false;
-    dialog.innerHTML = `<header><div><p class="eyebrow">SEGUIMIENTO COMERCIAL</p><h2 id="sales-title">${h(lead.name)}</h2>
-      ${lead.company ? `<b>${h(lead.company)}</b>` : ''}${contact(lead)}</div>
-      <button type="button" aria-label="Cerrar ficha" class="icon-button" data-close>×</button></header>
-      <form data-id="${lead.id}">
+    dialog.innerHTML = `<header>
+      <div>${avatar(lead)}<div><h2 id="sales-title">${h(lead.name)}</h2>
+      ${lead.company ? `<b>${h(lead.company)}</b>` : ''}${contact(lead)}</div></div>
+      <button type="button" aria-label="Cerrar ficha" class="icon-button" data-close>${icon('close')}</button></header>
+      <div class="sheet-body">
+      <form id="sales-followup" data-id="${lead.id}">
+        <h3>Seguimiento</h3>
         <div class="sales-fields">
           <label>Etapa<select name="stage">${stageOptions(lead.stage)}</select></label>
-          <label>Responsable<input name="owner" maxlength="100" value="${h(lead.owner)}" placeholder="Nombre del asesor"></label>
           <label>Próximo contacto<input name="next_contact" type="date" value="${h(lead.next_contact)}"></label>
+          <label>Responsable<input name="owner" maxlength="100" value="${h(lead.owner)}" placeholder="Nombre del asesor"></label>
+          <label>Notas internas<textarea name="notes" rows="3" maxlength="4000" placeholder="Acuerdos y siguiente paso">${h(lead.notes)}</textarea></label>
         </div>
-        <label>Notas internas<textarea name="notes" rows="3" maxlength="4000" placeholder="Acuerdos y siguiente paso">${h(lead.notes)}</textarea></label>
-        <p class="error" role="alert"></p>
-        <footer><button class="button quiet" type="button" data-close>Cancelar</button>
-          <button class="button orange" type="submit">${lead.isLead ? 'Guardar seguimiento' : 'Crear lead'}</button></footer>
       </form>
       <h3>Historial de solicitudes · ${lead.events.length}</h3>
-      ${lead.events.map(history).join('')}`;
+      ${lead.events.map(history).join('')}</div>
+      <p class="error" role="alert"></p>
+      <footer><button class="button quiet" type="button" data-close>Cancelar</button>
+        <button class="button primary" type="submit" form="sales-followup">${icon('check')} ${lead.isLead ? 'Guardar seguimiento' : 'Crear lead'}</button></footer>`;
     dialog.showModal();
     dialog.scrollTop = 0;
   }
@@ -193,6 +268,7 @@ export function mountSales(main,view,{request,notify,escapeHtml:h,icon}) {
     if (saving || loading) return;
     saving = true;
     dialog.querySelector('form')?.toggleAttribute('inert',true);
+    if(dialog.open) dialog.querySelector('[type=submit]').disabled=true;
     try {
       const changes = await request('/api/sales/' + lead.id,{method:'PATCH',body:JSON.stringify({revision:lead.revision,...values})});
       if (!root.isConnected) return;
@@ -207,6 +283,7 @@ export function mountSales(main,view,{request,notify,escapeHtml:h,icon}) {
       else notify(error.message);
     } finally {
       saving = false;
+      if(dialog.open) dialog.querySelector('[type=submit]').disabled=false;
       dialog.querySelector('form')?.toggleAttribute('inert',false);
     }
   }
@@ -218,20 +295,45 @@ export function mountSales(main,view,{request,notify,escapeHtml:h,icon}) {
     save(lead,Object.fromEntries(new FormData(event.target)));
   });
   const leadsById = id => data.leads.find(lead => lead.id === id);
-  $('.sales-filters').addEventListener('input',renderResults);
+  $('.sales-filters').addEventListener('input',()=>{
+    reading=false;
+    renderResults();
+  });
   root.addEventListener('click',event => {
-    const button = event.target.closest('button');
+    if (event.target.closest('a')) return;
+    const button = event.target.closest('button') || event.target.closest('.sales-row')?.querySelector('button');
+    if (button && !event.target.closest('button') && window.getSelection()?.toString()) return;
     if (!button || loading || saving) return;
     if (button.hasAttribute('data-crm')) return openPulse();
     if (button.hasAttribute('data-pulse-close')) return pulse.close();
     if (button.hasAttribute('data-refresh')) return refresh();
     if (button.hasAttribute('data-close')) return close();
+    if (button.hasAttribute('data-back')) {
+      reading=false;
+      $('.sales-inbox').classList.remove('reading');
+      const active = $('.sales-item[aria-pressed=true]');
+      active.scrollIntoView({block:'nearest'});
+      active.focus({preventScroll:true});
+      return;
+    }
+    if (button.hasAttribute('data-clear') || button.dataset.stage) {
+      const filter = $('[data-filter]');
+      filter.value = filter.value===button.dataset.stage ? '' : button.dataset.stage || '';
+      renderResults();
+      $(`[data-stage="${button.dataset.stage || 'new'}"]`).focus({preventScroll:true});
+      return;
+    }
     if (button.dataset.lead) return openLead(leadsById(button.dataset.lead));
     if (button.dataset.thread) {
+      reading=true;
       selected = inbox[Number(button.dataset.thread)];
       renderResults();
-      if (matchMedia('(max-width: 760px)').matches) $('.sales-reader').scrollIntoView({block:'start'});
-      else $('[aria-pressed="true"]').focus({preventScroll:true});
+      $('.sales-reader .sales-thread').scrollTop=0;
+      if (matchMedia('(max-width: 760px)').matches) {
+        $('.sales-reader').scrollIntoView({block:'start'});
+        $('[data-back]').focus({preventScroll:true});
+      }
+      else $('.sales-item[aria-pressed="true"]').focus({preventScroll:true});
     }
   });
   root.addEventListener('dragstart',event => {

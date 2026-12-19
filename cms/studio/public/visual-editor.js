@@ -4,14 +4,18 @@ const devices = { desktop:1440, tablet:820, mobile:390 };
 import { locales } from './language-routes.js';
 const localeName = code => locales.find(locale => locale.code === code)?.name || code;
 
-export function visualEditorMarkup({route, locale, translationReady, translationLocale = 'en', translationSelector = '', translating, stale, mode}) {
+export function visualEditorMarkup({icon,route, locale, translationReady, translationLocale = 'en', translationSelector = '', translating, stale, mode}) {
   return `<section class="visual-editor" aria-label="Editor visual de la página">
-    <div class="visual-toolbar"><div class="visual-mode" role="group" aria-label="Modo del editor"><button data-visual="edit" class="active" aria-pressed="true">✎ Editar página</button><button data-visual="preview" aria-pressed="false">Vista previa</button></div>
-    <div class="visual-devices" role="group" aria-label="Tamaño de pantalla"><button data-device="desktop" title="Ordenador" aria-label="Ordenador" aria-pressed="true">▱</button><button data-device="tablet" title="Tableta" aria-label="Tableta" aria-pressed="false">▯</button><button data-device="mobile" title="Móvil" aria-label="Móvil" aria-pressed="false">▯</button></div>
-    <button class="visual-expand" data-visual="fullscreen" title="Ampliar editor" aria-label="Ampliar editor">⛶</button><span class="visual-save-status" role="status">${locale!=='es' ? `Vista ${localeName(locale)} · Revisa antes de validar` : 'Haz clic en un texto o una foto'}</span>
-    ${translationReady ? `${translationSelector}<button class="button quiet visual-translate" data-action="translate-page" ${translating ? 'disabled' : ''}>ES → ${translationLocale.toUpperCase()}</button>` : ''}<button class="button orange visual-save" data-visual="save" ${translating || stale ? 'disabled' : ''}>${locale!=='es' ? `Validar · ${localeName(locale)}` : translationReady ? 'Guardar y traducir' : 'Guardar cambios'}</button></div>
-    <div class="visual-workbench"><div class="visual-canvas"><div class="visual-browser"><span class="browser-dots">● ● ●</span><span>etapel.com${route==='/' ? '' : esc(route)}</span><span class="canvas-label">TU PÁGINA REAL</span></div><div class="visual-viewport"><div class="visual-frame-wrap"><iframe id="page-preview" title="Página Etapel editable · ${localeName(locale)}" sandbox="allow-same-origin"></iframe></div><div class="visual-loading" role="status"><span class="loader"></span><b>Preparando tu página…</b><span>Con sus textos, fotografías y diseño.</span></div></div><div class="visual-canvas-footer"><span class="visual-dimensions">1440 px · Ordenador</span><span>Guardar prepara · Publicar actualiza el sitio</span></div></div>
-    <aside class="visual-inspector" aria-label="Contenido seleccionado"><div class="inspector-tabs"><button data-inspector="edit" class="active">Editar</button><button data-inspector="outline">Contenido</button></div><div class="inspector-content"><div class="visual-welcome"><span class="welcome-cursor">↖</span><p class="eyebrow">ASÍ DE FÁCIL</p><h2>Tu página.<br>En tus manos.</h2><p>Haz clic en un texto para escribir directamente.<br><br>Selecciona una fotografía para cambiarla.</p><div>① Elige un contenido<br>② Haz tu cambio<br>③ Guarda y publica</div></div></div></aside></div><input type="file" class="visual-file-input" accept="image/jpeg,image/png,image/webp,image/avif" hidden>
+    <div class="visual-toolbar"><div class="visual-mode" role="group" aria-label="Modo del editor"><button data-visual="edit" class="active" aria-pressed="true">Editar</button><button data-visual="preview" aria-pressed="false">Vista previa</button></div>
+    <div class="visual-devices" role="group" aria-label="Tamaño de pantalla"><button data-device="desktop" title="Escritorio" aria-label="Escritorio" aria-pressed="true">${icon('desktop')}</button><button data-device="tablet" title="Tableta" aria-label="Tableta" aria-pressed="false">${icon('tablet')}</button><button data-device="mobile" title="Móvil" aria-label="Móvil" aria-pressed="false">${icon('mobile')}</button></div>
+    <button class="visual-expand" data-visual="fullscreen" title="Ampliar editor" aria-label="Ampliar editor">${icon('expand')}</button><span class="visual-save-status" role="status">${locale!=='es' ? `Vista ${localeName(locale)} · Revisa antes de validar` : 'Haz clic en un texto o una foto'}</span>
+    ${translationReady ? `${translationSelector}<button class="button quiet visual-translate" data-action="translate-page" ${translating ? 'disabled' : ''}>ES → ${translationLocale.toUpperCase()}</button>` : ''}<button class="button primary visual-save" data-visual="save" ${translating || stale ? 'disabled' : ''}>${locale!=='es' ? `Validar · ${localeName(locale)}` : translationReady ? 'Guardar y traducir' : 'Guardar cambios'}</button></div>
+    <div class="visual-workbench"><div class="visual-canvas"><div class="visual-browser"><span class="browser-dots">● ● ●</span><span>etapel.com${route==='/' ? '' : esc(route)}</span><div class="slide-selector" hidden>
+      <button data-slide-step="-1" aria-label="Foto anterior de la portada">${icon('right')}</button>
+      <button data-slide-edit title="Editar la foto de portada">${icon('media')}<span></span></button>
+      <button data-slide-step="1" aria-label="Foto siguiente de la portada">${icon('right')}</button>
+    </div></div><div class="visual-viewport"><div class="visual-frame-wrap"><iframe id="page-preview" title="Página Etapel editable · ${localeName(locale)}" sandbox="allow-same-origin"></iframe></div><div class="visual-loading" role="status"><span class="loader"></span><b>Preparando tu página…</b><span>Con sus textos, fotografías y diseño.</span></div></div><div class="visual-canvas-footer"><span class="visual-dimensions">1440 px · Escritorio</span><span>Los cambios se muestran en el sitio al publicar.</span></div></div>
+    <aside class="visual-inspector" aria-label="Contenido seleccionado"><div class="inspector-tabs"><button data-inspector="edit" class="active">Editar</button><button data-inspector="outline">Contenido</button></div><div class="inspector-content"><div class="visual-welcome"><span class="welcome-cursor">${icon('edit')}</span><h2>Edición directa</h2><p>Selecciona un texto o una foto de la página para editarlo aquí.</p><div class="inspector-tip">Usa <b>Contenido</b> para encontrar una sección o cambiar una imagen de fondo.</div></div></div></aside></div><input type="file" class="visual-file-input" accept="image/jpeg,image/png,image/webp,image/avif" hidden>
     <dialog class="visual-library"><header><div><p class="eyebrow">TUS FOTOGRAFÍAS</p><h2>Elige la imagen.</h2></div><button class="icon-button" data-library-close aria-label="Cerrar biblioteca">✕</button></header><input type="search" class="visual-library-search" placeholder="Buscar una fotografía…" aria-label="Buscar una fotografía"><div class="visual-library-grid"></div><p class="visual-library-status" role="status"></p></dialog>
     <p class="visual-error error" role="alert"></p>
   </section>`;
@@ -23,7 +27,7 @@ export function mountVisualEditor(root, options) {
   const inspector = root.querySelector('.inspector-content'), library = root.querySelector('.visual-library');
   const byId = new Map(rows.map(row=>[row.id,row])), bySource = new Map(media.map(row=>[row.source,row]));
   const targets = new Map(), pictures = new Map(), backgrounds = [];
-  let doc, activatedDocument, selected, destroyed=false, observer, resizeTimer, mode='edit', device=prefs.device || 'desktop';
+  let doc, activatedDocument, selected, destroyed=false, observer, resizeTimer, mode='edit', device=prefs.device || (matchMedia('(max-width:650px)').matches ? 'mobile' : 'desktop');
   const valueOf = row => drafts[row.id] ?? (row.translation?.state==='pending' ? row.translation.value : row.value);
   const mediaValue = row => ({...row,...mediaDrafts[row.id]});
   const photoUrl = row => absolute(imageUrl(mediaValue(row)));
@@ -51,9 +55,18 @@ export function mountVisualEditor(root, options) {
     if(focus)inspector.querySelector('textarea').focus();
   }
   function highlight(el) { doc?.querySelectorAll('[data-studio-selected]').forEach(n=>n.removeAttribute('data-studio-selected'));el?.setAttribute('data-studio-selected',''); }
+  const selector = root.querySelector('.slide-selector');
+  let slides = [], slideIndex = 0;
+  function showSlide(index) {
+    slideIndex = (index + slides.length) % slides.length;
+    slides.forEach((slide,i)=>slide.toggleAttribute('data-studio-slide',i===slideIndex));
+    selector.querySelector('span').textContent = `Portada ${slideIndex+1} / ${slides.length}`;
+  }
   function showImage(row,element) {
+    const slide = element?.closest('.hero-slide');
+    if (slide && slides.includes(slide)) showSlide(slides.indexOf(slide));
     selected={type:'image',row,element};highlight(element);root.querySelectorAll('[data-inspector]').forEach(b=>b.classList.toggle('active',b.dataset.inspector==='edit'));
-    inspector.innerHTML=`<div class="inspector-kind">▧ FOTOGRAFÍA</div><h2>Una imagen que se ve.</h2><img class="inspector-photo" src="${esc(photoUrl(row))}" alt="${esc(row.title)}"><label class="inspector-label">Descripción de la imagen<input data-image-title maxlength="500" value="${esc(mediaValue(row).title)}" aria-label="Descripción de la imagen seleccionada"></label><button class="button orange full" data-upload-photo>↑ Subir una foto</button><button class="button quiet full" data-choose-photo>Elegir de la biblioteca</button><p class="inspector-note">JPG, PNG, WebP o AVIF · Hasta 25 MB.<br><br>Esta foto se actualizará en todos los lugares donde se utiliza después de publicar.</p>`;
+    inspector.innerHTML=`<div class="inspector-kind">▧ FOTOGRAFÍA</div><h2>Editar imagen</h2><img class="inspector-photo" src="${esc(photoUrl(row))}" alt="${esc(row.title)}"><label class="inspector-label">Descripción de la imagen<input data-image-title maxlength="500" value="${esc(mediaValue(row).title)}" aria-label="Descripción de la imagen seleccionada"></label><button class="button primary full" data-upload-photo>↑ Subir una foto</button><button class="button quiet full" data-choose-photo>Elegir de la biblioteca</button><p class="inspector-note">JPG, PNG, WebP o AVIF · Hasta 25 MB.<br><br>Esta foto se actualizará en todos los lugares donde se utiliza después de publicar.</p>`;
     listen(inspector.querySelector('[data-upload-photo]'),'click',()=>root.querySelector('.visual-file-input').click());
     listen(inspector.querySelector('[data-choose-photo]'),'click',()=>{renderLibrary('');library.showModal();});
     listen(inspector.querySelector('[data-image-title]'),'input',e=>{onMedia(row,{...mediaDrafts[row.id],file:mediaDrafts[row.id]?.file ?? row.file,title:e.target.value});updateStatus();});
@@ -138,7 +151,7 @@ export function mountVisualEditor(root, options) {
     const height=Math.max(320,viewport.clientHeight-32);
     const wrap=root.querySelector('.visual-frame-wrap');wrap.style.width=`${width*scale}px`;wrap.style.height=`${height}px`;
     frame.style.width=`${width}px`;frame.style.height=`${height/scale}px`;frame.style.transform=`scale(${scale})`;
-    root.querySelector('.visual-dimensions').textContent=`${width} px · ${{desktop:'Ordenador',tablet:'Tableta',mobile:'Móvil'}[device]}`;
+    root.querySelector('.visual-dimensions').textContent=`${width} px · ${{desktop:'Escritorio',tablet:'Tableta',mobile:'Móvil'}[device]}`;
   }
   function setMode(next) {
     mode=next;doc?.body.toggleAttribute('data-studio-readonly',next==='preview');
@@ -186,6 +199,10 @@ export function mountVisualEditor(root, options) {
       listen(img,'click',e=>{if(mode==='edit'){e.preventDefault();e.stopPropagation();select();}});
       listen(img,'keydown',e=>{if(mode==='edit' && ['Enter',' '].includes(e.key)){e.preventDefault();select();}});
     }
+    // Studio pauses animations, so make each cover photo selectable by hand.
+    slides = [...doc.querySelectorAll('.hero-slider>.hero-slide:has(img[data-studio-photo])')];
+    selector.hidden = !slides.length;
+    if (slides.length) showSlide(0);
     findBackgrounds();applyImages();setMode(mode);setDevice(device);
     listen(doc,'click',e=>{const text=e.target.closest('etapel-edit');if(text && mode==='edit'){e.preventDefault();showText(byId.get(text.dataset.studioText));text.focus();}else if(e.target.closest('a,button,input,select,textarea,summary'))e.preventDefault();});
     listen(doc,'submit',e=>e.preventDefault());
@@ -199,6 +216,14 @@ export function mountVisualEditor(root, options) {
     if(action==='save')onSave();
     if(action==='edit' || action==='preview')setMode(action);
     if(action==='fullscreen'){document.body.classList.toggle('visual-fullscreen');setDevice(device);}
+    const step=event.target.closest('[data-slide-step]')?.dataset.slideStep;
+    if(slides.length && (step || event.target.closest('[data-slide-edit]'))) {
+      if(step) showSlide(slideIndex+Number(step));
+      else setMode('edit');
+      const img=slides[slideIndex].querySelector('img[data-studio-photo]');
+      if (mode==='edit') img.click();
+      img.scrollIntoView({block:'nearest'});
+    }
     const next=event.target.closest('[data-device]')?.dataset.device;if(next)setDevice(next);
     const tab=event.target.closest('[data-inspector]')?.dataset.inspector;
     if(tab){root.querySelectorAll('[data-inspector]').forEach(b=>b.classList.toggle('active',b.dataset.inspector===tab));if(tab==='outline')showOutline();else if(selected?.type==='text')showText(selected.row);else if(selected?.type==='image')showImage(selected.row,selected.element);else inspector.innerHTML='<p class="inspector-note">Selecciona un texto o una fotografía en la página.</p>';}

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { createStudioServer } from './server.mjs';
 import { salesData, crmLink, readFormspree, formspreeReader, followup } from './sales.mjs';
+import { salesOverview } from './public/sales.js';
 import { collections } from '../model.mjs';
 
 const chat = {
@@ -111,4 +112,31 @@ test('Sales requires specific permissions, origin and current revision, persists
   assert.equal(fallback.leads.length,1);
   allowed = false;
   assert.equal((await patch(values)).status,403);
+});
+
+test('Studio overview counts requests by Mexico City calendar day and groups repeat leads',()=>{
+  const first = {...chat,email:'customer@example.org',receivedAt:'2026-12-06T06:00:00Z'};
+  const latest = {...first,id:'two',receivedAt:'2026-12-20T05:59:59Z',name:'<Customer>'};
+  const leads=salesData([first,latest,{...chat,id:'three',receivedAt:'2026-12-06T05:59:59Z'}],[],[],[]);
+  leads[0].stage='won';
+  const escape = value=>value.replaceAll('<','&lt;');
+  const now=new Date('2026-12-20T05:59:59Z');
+  const {html,recent}=salesOverview({leads,olivia:true,formspree:'pending'},escape,()=>'',now);
+  assert.match(html,/Solicitudes<\/span><b>3<\/b>/);
+  assert.match(html,/Leads<\/span><b>1<\/b>/);
+  assert.match(html,/En proceso<\/span><b>0<\/b>/);
+  assert.match(html,/<b>2<\/b> solicitudes/);
+  assert.doesNotMatch(html,/<Customer>|customer@example.org/);
+  assert.equal(recent[0].event.at,latest.receivedAt);
+  assert.equal(recent[0].lead.id,recent[1].lead.id);
+  assert.notEqual(recent[1].lead.id,recent[2].lead.id);
+});
+
+test('Studio overview signals incomplete activity and shows an empty recent list',()=>{
+  const {html,recent}=salesOverview({leads:[],olivia:false,formspree:'stale'},String,()=> '');
+  assert.deepEqual(recent,[]);
+  assert.match(html,/Olivia IA no está disponible/);
+  assert.match(html,/última consulta/);
+  assert.match(html,/Aún no hay solicitudes/);
+  assert.doesNotMatch(html,/NaN/);
 });
