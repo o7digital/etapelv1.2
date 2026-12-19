@@ -1,3 +1,4 @@
+import { mountTeam, advisorField } from './teams.js';
 import { mountChannel, channelShortcut } from './channel.js';
 import { stages } from './stages.js';
 
@@ -68,8 +69,9 @@ export function salesOverview(data,h,icon,now=new Date()) {
   return {html,recent:recent.map(({lead,event})=>({lead:{id:lead.id},event:{at:event.at,source:event.source}}))};
 }
 
-export function mountSales(main,view,{request,notify,escapeHtml:h,icon,requestedThread}) {
-  const channel = () => mountChannel({request,escapeHtml:h,icon});
+export function mountSales(main,view,{request,notify,escapeHtml:h,icon,requestedThread,teams}) {
+  if (view==='teams') return mountTeam(main,{request,notify,h,icon});
+  const channel = () => mountChannel({request,escapeHtml:h,icon,teams,notify});
   if (view === 'olivia') return channel().show(main);
   let conversation;
   const root = document.createElement('section');
@@ -98,6 +100,7 @@ export function mountSales(main,view,{request,notify,escapeHtml:h,icon,requested
       <select aria-label="Estado" data-filter ${view==='crm'?'hidden':''}><option value="">${view === 'inbox' ? 'Todas las solicitudes' : 'Todas las etapas'}</option>
         ${view === 'inbox' ? '<option value="identified">Con lead</option><option value="anonymous">Sin identificar</option>' : ''}
         ${stageOptions()}</select>
+      <select aria-label="Filtrar por asesor" data-advisor hidden></select>
       <b data-count aria-live="polite"></b>
     </div>
     <div class="sales-results"><div class="loading-state"><span class="loader"></span><p>Cargando solicitudes…</p></div></div>
@@ -127,6 +130,13 @@ export function mountSales(main,view,{request,notify,escapeHtml:h,icon,requested
     const active = leads.filter(open);
     $('.sales-summary').textContent = view === 'crm' ? `${active.length} oportunidades abiertas · ${leads.length} leads en total` :
       `${inbox.length} solicitudes · ${leads.length} leads · ${leads.filter(lead => lead.stage === 'new').length} nuevos`;
+    const filter=$('[data-advisor]'), selectedAdvisor=filter.value;
+    filter.hidden=!data.team;
+    if(data.team) {
+      filter.innerHTML='<option value="">Todos los asesores</option><option value="none">Sin asignar</option>'+
+        data.team.members.map(m=>`<option value="${h(m.id)}">${h(m.name)}${m.active?'':' · En pausa'}</option>`).join('');
+      filter.value=selectedAdvisor;
+    }
     $('[data-crm]').hidden = false;
     $('.sales-filters').hidden = false;
     $('[data-pending]').hidden = data.formspree !== 'pending';
@@ -211,6 +221,7 @@ export function mountSales(main,view,{request,notify,escapeHtml:h,icon,requested
       <div class="sales-cards">${visible.map(lead=>`<button class="sales-card panel" draggable="true" data-lead="${lead.id}">
         <span class="card-line">${tag(lead.stage)}<time>${stamp(lead.at)}</time>${icon('move')}</span>
         ${identity(lead)}<span class="sales-subject">${h(lead.events[0].subject)}</span>
+        ${lead.next_contact && lead.owner ? `<small>${h(lead.owner)}</small>` : ''}
         <span class="card-line">${sources(lead)}<span>${lead.next_contact ? icon('calendar')+' '+nextContact(lead) : h(lead.owner || 'Sin asignar')}</span>${icon('right')}</span>
       </button>`).join('')}</div>
       ${!visible.length ? `<div class="panel sales-empty">${filter ? 'No hay oportunidades en esta etapa.' : 'No hay oportunidades para esta selección.'}</div>` : ''}
@@ -218,7 +229,9 @@ export function mountSales(main,view,{request,notify,escapeHtml:h,icon,requested
   }
   function renderResults() {
     const source = $('[data-source]').value, filter = $('[data-filter]').value, query = normalize($('input[type=search]').value.trim());
+    const advisor = $('[data-advisor]').value;
     const matches = (lead,events) => {
+      if (advisor && (advisor==='none' ? Boolean(lead.owner) : lead.advisor_id!==advisor)) return false;
       if (view!=='crm' && (filter === 'identified' ? !lead.isLead : filter === 'anonymous' ? lead.isLead : filter && (!lead.isLead || filter !== lead.stage))) return false;
       if (source && !events.some(e => source === 'forms' ? e.source !== 'olivia' : e.source === source)) return false;
       return !query || normalize([lead.name,lead.email,lead.phone,lead.company,lead.owner,lead.notes,
@@ -256,7 +269,7 @@ export function mountSales(main,view,{request,notify,escapeHtml:h,icon,requested
         <div class="sales-fields">
           <label>Etapa<select name="stage">${stageOptions(lead.stage)}</select></label>
           <label>Próximo contacto<input name="next_contact" type="date" value="${h(lead.next_contact)}"></label>
-          <label>Responsable<input name="owner" maxlength="100" value="${h(lead.owner)}" placeholder="Nombre del asesor"></label>
+          ${data.team ? advisorField(data.team,lead,h) : `<label>Responsable<input name="owner" maxlength="100" value="${h(lead.owner)}" placeholder="Nombre del asesor"></label>`}
           <label>Notas internas<textarea name="notes" rows="3" maxlength="4000" placeholder="Acuerdos y siguiente paso">${h(lead.notes)}</textarea></label>
         </div>
       </form>
@@ -301,7 +314,9 @@ export function mountSales(main,view,{request,notify,escapeHtml:h,icon,requested
   dialog.addEventListener('submit',event => {
     event.preventDefault();
     const lead = leadsById(event.target.dataset.id);
-    save(lead,Object.fromEntries(new FormData(event.target)));
+    const values=Object.fromEntries(new FormData(event.target));
+    if (values.advisor_id==='legacy') delete values.advisor_id;
+    save(lead,{owner:lead.owner,...values});
   });
   const leadsById = id => data.leads.find(lead => lead.id === id);
   $('.sales-filters').addEventListener('input',()=>{
@@ -379,7 +394,7 @@ export function mountSales(main,view,{request,notify,escapeHtml:h,icon,requested
     if (!stage || !dragged) return;
     event.preventDefault();
     const {owner,notes,next_contact} = dragged;
-    if (dragged.stage !== stage) save(dragged,{stage,owner,notes,next_contact});
+    if (dragged.stage !== stage) save(dragged,{stage,owner,notes,next_contact,...(data.team && dragged.advisor_id && {advisor_id:dragged.advisor_id})});
   });
   root.addEventListener('dragend',() => {
     dragged = null;

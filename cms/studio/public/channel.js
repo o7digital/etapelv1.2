@@ -1,3 +1,4 @@
+import { assignLead } from './teams.js';
 import { channelLanguages, translationBar } from './channel-languages.js';
 
 const manager = 'https://olivia-ai.o7digital.com/inbox?client=etapel';
@@ -18,7 +19,7 @@ export function channelShortcut(event,h,icon) {
 
 // The same conversation can be opened over a CRM sheet without discarding
 // edits, or in the full workspace with its searchable list of web chats.
-export function mountChannel({request,escapeHtml:h,icon}) {
+export function mountChannel({request,escapeHtml:h,icon,teams,notify}) {
   function show(parent,chatId,onClose) {
     const popup = Boolean(chatId);
     const root = document.createElement(popup?'dialog':'section');
@@ -46,6 +47,7 @@ export function mountChannel({request,escapeHtml:h,icon}) {
           <div class="channel-person">
             ${popup?'':`<button type="button" class="icon-button" data-chats aria-label="Volver a los chats">${icon('right')}</button>`}
             <div data-identity></div>
+            ${teams && !popup ? `<button type="button" class="button quiet" data-assign-chat aria-label="Asignar lead" title="Asignar lead">${icon('teams')}<span>Asignar</span></button>` : ''}
           </div>
           ${translationBar(icon)}
           <div class="sales-thread" tabindex="0" aria-label="Historial de conversación"></div>
@@ -107,6 +109,7 @@ export function mountChannel({request,escapeHtml:h,icon}) {
       const mine = active?.status==='manual' && active.mine;
       const enabled = canOperate && mine && online;
       $('.channel-controls').hidden = !active;
+      if ($('[data-assign-chat]')) $('[data-assign-chat]').hidden=!active;
       if (!active) return;
       let text,action,caption;
       if (!canOperate) text='Tu cuenta tiene acceso de lectura. Para responder, usa tu cuenta de Olivia.';
@@ -244,6 +247,17 @@ export function mountChannel({request,escapeHtml:h,icon}) {
       const button=event.target.closest('button');
       if (!button || busy) return;
       const data=button.dataset;
+      if ('assignChat' in data && active) {
+        const id=active.id;
+        button.disabled=true;
+        request('/api/sales').then(snapshot=>{
+          if (disposed || active?.id!==id) return;
+          const lead=snapshot.leads.find(l=>l.events.some(event=>event.chatId===id));
+          if (!lead || !snapshot.team) throw Error('No se encontró el lead. Actualiza el chat.');
+          assignLead(root,{team:snapshot.team,leads:[lead],fromChat:true,request,notify,h,icon});
+        }).catch(error=>notify(error.message)).finally(()=>{button.disabled=false;});
+        return;
+      }
       if ('dismiss' in data) return close();
       if ('reload' in data) return load();
       if ('control' in data) return act(data.control);

@@ -6,6 +6,7 @@ import { collections, contentHash, validateRecord, StudioError } from '../model.
 import { pageContext, translationHash, translatePage, approvalWrites } from '../translations.mjs';
 import { salesAccess, crmLink, oliviaReader, formspreeReader, salesData, followup } from './sales.mjs';
 import { chatTranslator } from './chat-translation.mjs';
+import { teamsPlan, managesTeam, directory, advisorChange, assignment } from './teams.mjs';
 import { channelManager } from './channel.mjs';
 import { previewPath, previewDocument } from './preview.mjs';
 
@@ -16,6 +17,7 @@ export function createStudioServer(options = {}) {
   const channel = options.channel || channelManager(process.env.OLIVIA_OPERATOR_URL, process.env.OLIVIA_INBOX_CA, process.env.OLIVIA_OPERATOR_IDS);
   const translateChat = chatTranslator({key:config.translationKey,model:config.translationModel,endpoint:config.translationEndpoint});
   const formspree = options.formspree || formspreeReader(process.env.FORMSPREE_READ_KEY);
+  const plan = teamsPlan(options.teamsMode ?? process.env.STUDIO_TEAMS_MODE, options.teamsPrice ?? process.env.STUDIO_TEAMS_PRICE_MXN);
   const crm = crmLink(process.env.STUDIO_CRM_URL);
   const encryptionKey = createHash('sha256').update(config.secret).digest();
   const attempts = new Map();
@@ -88,11 +90,18 @@ export function createStudioServer(options = {}) {
   async function loadContent(token) {
     return Object.fromEntries(await Promise.all(collections.map(async name => [name, await all(name, token)])));
   }
-  async function salesSnapshot(token) {
-    const [chats, web, forms, tracking] = await Promise.all([
-      olivia().catch(() => null), all('etapel_submissions',token), formspree(), all('etapel_followups',token)
+  async function salesSnapshot(token,manager) {
+    const [chats, web, forms, tracking, advisors] = await Promise.all([
+      olivia().catch(() => null), all('etapel_submissions',token), formspree(), all('etapel_followups',token),
+      manager ? all('etapel_advisors',token) : null
     ]);
-    return { leads:salesData(chats || [],web,forms.items,tracking), olivia:chats !== null, formspree:forms.status, crm };
+    const team = advisors && directory(plan,advisors);
+    const leads = salesData(chats || [],web,forms.items,tracking);
+    if (team) {
+      const names = new Map(team.members.map(member=>[member.id,member.name]));
+      for (const lead of leads) lead.owner = names.get(lead.advisor_id) || lead.owner;
+    }
+    return {leads, team, olivia:chats !== null, formspree:forms.status, crm };
   }
   async function serve(req, res) {
     const url = new URL(req.url, 'http://studio.local'), path = url.pathname;
@@ -120,8 +129,22 @@ export function createStudioServer(options = {}) {
       if (path === '/api/logout' && req.method === 'POST') { const s = session(req); if (s?.refresh) await api('/auth/logout', null, 'POST', { refresh_token: s.refresh }).catch(() => {}); setSession(res, null); return send(res, { ok: true }); }
       const s = await auth(req, res);
       if (path === '/api/sales' || path.startsWith('/api/sales/')) {
-        if (!salesAccess(await api('/permissions/me',s.access))) throw new StudioError(403,'Tu cuenta no tiene acceso a los leads.');
-        if (path === '/api/sales' && req.method === 'GET') return send(res,await salesSnapshot(s.access));
+        const permissions=await api('/permissions/me',s.access);
+        const manager=Boolean(plan && managesTeam(permissions));
+        if (!salesAccess(permissions)) throw new StudioError(403,'Tu cuenta no tiene acceso a los leads.');
+        if (path === '/api/sales' && req.method === 'GET') return send(res,await salesSnapshot(s.access,manager));
+        const member=path.match(/^\/api\/sales\/team\/([a-f0-9-]{36})$/)?.[1];
+        if ((path==='/api/sales/team' && req.method==='POST') || (member && req.method==='PATCH')) {
+          if (!manager) throw new StudioError(403,'No tienes permiso para administrar el equipo.');
+          const input=await body(req);
+          return writes(async()=>{
+            const rows=await all('etapel_advisors',s.access);
+            const values=advisorChange(input,member,rows);
+            const route='/items/etapel_advisors'+(member?'/'+member:'');
+            const saved=await api(route,s.access,member?'PATCH':'POST',values);
+            return send(res,directory(plan,[...rows.filter(row=>row.id!==member),saved]));
+          });
+        }
         if (path === '/api/sales/olivia' && req.method === 'GET')
           return send(res,await channel.read(s.user.id,url.searchParams.get('id')));
         const translateId = path.match(/^\/api\/sales\/olivia\/([^/]+)\/translate$/)?.[1];
@@ -134,14 +157,19 @@ export function createStudioServer(options = {}) {
         if (chat && req.method === 'POST') return send(res,await channel.write(s.user.id,chat,await body(req)));
         const id = path.match(/^\/api\/sales\/([a-f0-9]{64})$/)?.[1];
         if (id && req.method === 'PATCH') {
-          const values = followup(await body(req));
+          const input=await body(req);
+          const fields={...input};
+          delete fields.advisor_id;
+          const values=followup(fields);
           return writes(async () => {
-            const current = (await salesSnapshot(s.access)).leads.find(lead => lead.id === id);
+            const snapshot=await salesSnapshot(s.access,manager);
+            const current=snapshot.leads.find(lead => lead.id===id);
             if (!current) throw new StudioError(404,'Este contacto no está disponible. Actualiza la lista.');
             if (current.revision !== values.revision - 1) throw new StudioError(409,'Otra persona modificó el seguimiento. Actualiza la lista antes de guardar.');
+            Object.assign(values,assignment(input,current,snapshot.team));
             if (current.revision) await api('/items/etapel_followups/' + id,s.access,'PATCH',values);
             else await api('/items/etapel_followups',s.access,'POST',{id,...values});
-            return send(res,values);
+            return send(res,{...values,advisor_id:('advisor_id' in values ? values.advisor_id : current.advisor_id) || ''});
           });
         }
         throw new StudioError(405,'Método no permitido.');
@@ -172,7 +200,12 @@ export function createStudioServer(options = {}) {
         res.writeHead(200, {'Content-Type':type,'Cache-Control':'private, no-store'});
         return res.end(data);
       }
-      if (path === '/api/session' && req.method === 'GET') return send(res, { sales:salesAccess(await api('/permissions/me',s.access).catch(() => null)), email: s.user.email, name: [s.user.first_name, s.user.last_name].filter(Boolean).join(' ') });
+      if (path === '/api/session' && req.method === 'GET') {
+        const permissions=await api('/permissions/me',s.access).catch(()=>null);
+        const sales=salesAccess(permissions);
+        return send(res,{sales,teams:Boolean(plan && sales && managesTeam(permissions)),email:s.user.email,
+          name:[s.user.first_name,s.user.last_name].filter(Boolean).join(' ')});
+      }
       if (path === '/api/content' && req.method === 'GET') {
         const content = await loadContent(s.access);
         const scopes=[...new Set(content.etapel_texts.filter(row=>row.locale==='es').map(row=>row.page))];
@@ -271,6 +304,7 @@ export function createStudioServer(options = {}) {
       '/photo-viewer.js':['photo-viewer.js','text/javascript'], '/photo-viewer.css':['photo-viewer.css','text/css'],
       '/channel-languages.js':['channel-languages.js','text/javascript'],
       '/channel.js':['channel.js','text/javascript'], '/channel.css':['channel.css','text/css'],
+      '/teams.js':['teams.js','text/javascript'], '/teams.css':['teams.css','text/css'],
       '/sales.js':['sales.js','text/javascript'], '/stages.js':['stages.js','text/javascript'], '/sales.css':['sales.css','text/css'],
       '/': ['index.html', 'text/html'], '/app.js': ['app.js','text/javascript'], '/language-routes.js': ['language-routes.js','text/javascript'], '/visual-editor.js': ['visual-editor.js','text/javascript'], '/visual-editor.css': ['visual-editor.css','text/css'], '/style.css': ['style.css','text/css'], '/logo.svg': ['logo.svg','image/svg+xml'], '/workshop.webp': ['workshop.webp','image/webp'], '/fonts/manrope-studio-wght.ttf': ['fonts/manrope-studio-wght.ttf','font/ttf'], '/fonts/italiana.ttf': ['fonts/italiana.ttf','font/ttf'], ...Object.fromEntries(['painting','precision','jet-x'].map(name=>[`/assets/${name}.webp`,[`assets/${name}.webp`,'image/webp']])) };
     const staticFile = files[path];

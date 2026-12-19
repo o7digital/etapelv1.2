@@ -136,7 +136,7 @@ export function salesData(chats, web, submissions, followups) {
       id, name, email, phone, company:contact('company'), at:events[0].at, events,
       isLead:Boolean(email || phone || row || events.some(e => e.source !== 'olivia')),
       stage:stages.some(([code]) => code === row?.stage) ? row.stage : 'new',
-      owner:row?.owner || '', notes:row?.notes || '', next_contact:row?.next_contact || '', revision:row?.revision || 0
+      advisor_id:row?.advisor_id || '', owner:row?.owner || '', notes:row?.notes || '', next_contact:row?.next_contact || '', revision:row?.revision || 0
     });
   }
   return leads.sort(newest);

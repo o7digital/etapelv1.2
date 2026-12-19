@@ -7,7 +7,7 @@ const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '
 const state = { layout:'grid', content: {}, config: {}, locale: 'es', translationLocale: 'en', query: '', status: '', family: '', page: 1, editing: null, editorDirty: false, dirty: false, publishing: false, liveHash: null, version: 0, translating: false, translationHashes: {} };
 Object.assign(state, { editorMode:'visual', visualDrafts:{}, visualMediaDrafts:{}, visualPrefs:{}, saving:false, uploading:false });
 let visualEditor, sales;
-const salesNavigation = [['olivia','Olivia Channel Manager'],['inbox','Inbox'],['leads','Leads'],['crm','CRM']];
+const salesNavigation = () => [['olivia','Olivia Channel Manager'],['inbox','Inbox'],['leads','Leads'],['crm','CRM'],...(state.user?.teams ? [['teams','Asesores · Teams']] : [])];
 const pages = [
   ['home','Inicio','/','/en','01'], ['about','Nosotros','/quienes-somos','/en/about-us','02'],
   ['training','CEDETEC','/capacitacion','/en/training','03'], ['support','Soporte técnico','/postventa','/en/after-sales','04'],
@@ -19,6 +19,7 @@ const titles = Object.fromEntries(navigation);
 let requestedThread = null;
 let toastTimer, publicationTimer;
 const paths = {
+  teams:'M2 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2 M9 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7 M16 3a3.5 3.5 0 0 1 0 7 M18 13a5 5 0 0 1 4 5v2',
   olivia:'M3 14v-3a9 9 0 0 1 18 0v4a5 5 0 0 1-5 5h-3 M3 12h3a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2z M21 12h-3a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h2 M10 20h3',
   send:'M21 3 3 10l7.5 3.5L14 21z M10.5 13.5 21 3',
   magnify:'M17.5 10.5a7 7 0 1 1-14 0 7 7 0 0 1 14 0 M16 16l5 5 M7.5 10.5h6 M10.5 7.5v6',
@@ -78,7 +79,7 @@ function renderNavigation(view,inSales) {
     <summary>${icon(symbol)}${title}${icon('right')}</summary>${items.map(link).join('')}</details>`;
   $('#section-name').textContent = inSales ? 'Ventas' : view==='overview' ? 'Studio' : 'Contenido';
   $('#navigation').innerHTML = `${link(navigation[0])}
-    ${state.user.sales ? `<span>Ventas</span>${salesNavigation.map(link).join('')}` : ''}
+    ${state.user.sales ? `<span>Ventas</span>${salesNavigation().map(link).join('')}` : ''}
     <span>Contenido</span>
     ${link(['catalog','Productos'])}${link(['media','Imágenes'])}
     ${group('families','Catálogo',[['families','Familias'],['brands','Marcas'],['catalog-pages','Páginas del catálogo']])}
@@ -99,7 +100,7 @@ $('#navigation').addEventListener('click',event=>{
 const finder = $('#finder'), lookup = $('#finder input');
 function findResults() {
   const term = plain(lookup.value);
-  const menu = [...(state.user.sales ? salesNavigation : []),...navigation];
+  const menu = [...(state.user.sales ? salesNavigation() : []),...navigation];
   const matches = menu.filter(([,label])=>plain(label).includes(term));
   const products = term ? collection('products').filter(({payload:p})=>plain(p.name+' '+p.brand).includes(term)).slice(0,8) : [];
   $('#matches').scrollTop=0;
@@ -373,7 +374,7 @@ function render() {
   visualEditor?.destroy();visualEditor=null;
   sales?.destroy(); sales = null;
   const view = currentView();
-  const salesLabel = state.user.sales && salesNavigation.find(([key])=>key===view)?.[1];
+  const salesLabel = state.user.sales && salesNavigation().find(([key])=>key===view)?.[1];
   const inSales = Boolean(salesLabel);
   const title = salesLabel || navigation.find(([key])=>key===view)?.[1] || 'Resumen';
   document.title = `${title} · Etapel Studio`;
@@ -384,7 +385,7 @@ function render() {
   renderNavigation(view,inSales);
   if (inSales) {
     window.scrollTo({top:0,behavior:'instant'});
-    sales = mountSales($('#main'),view,{request,notify,escapeHtml,icon,requestedThread});
+    sales = mountSales($('#main'),view,{request,notify,escapeHtml,icon,requestedThread,teams:state.user.teams});
     requestedThread=null;
     return;
   }

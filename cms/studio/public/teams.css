@@ -1,0 +1,62 @@
+/* Sales team */
+.team-summary,.team-plan,.team-list header,.team-buttons,.team-modal :is(header,footer),.team-toggle { display:flex; align-items:center; gap:12px }
+.team-summary { color:#fff; padding:26px clamp(18px,2.4vw,38px); gap:30px; border-radius:19px; justify-content:space-between; margin:0 0 24px; background:radial-gradient(ellipse at 86% 150%,#3857be,transparent 62%),linear-gradient(105deg,#141e44,#213777); box-shadow:var(--shadow) }
+.team-plan { font-size:23px; letter-spacing:-.03em; font-weight:750 }
+.team-plan svg { width:26px; height:26px; color:#b4c7ff }
+.team-plan span { display:inline-flex; align-items:center; background:#ebf1ff1c; border:1px solid #ebf1ff30; font-size:11.5px; font-weight:650; letter-spacing:0; border-radius:24px; padding:4px 11px }
+.team-summary p,.team-places,.team-remaining { font-size:13px; color:#d6e0ff; font-weight:550 }
+.team-summary p { margin:7px 0 0 }
+.team-summary strong { display:block; font-size:25px; color:white; letter-spacing:-.03em; line-height:1.3 }
+.team-places,.team-remaining { flex:none }
+.team-remaining { padding-left:clamp(20px,3vw,50px); border-left:1px solid #cad3ff47 }
+.team-places>div { display:flex; gap:4px; margin-top:8px }
+.team-places i { width:9px; height:6px; border-radius:3px; background:#e8edff44 }
+.team-places i.filled { background:#85e3cd }
+.team-list header { padding:21px 26px; justify-content:space-between; color:var(--muted); font-size:13px }
+.team-list h2,.team-modal h2 { font-size:19px; font-weight:800; color:var(--navy); margin:0; letter-spacing:-.035em }
+.team-row { display:grid; align-items:center; grid-template-columns:minmax(190px,1.6fr) minmax(90px,1fr) 115px minmax(94px,.75fr) auto; gap:16px; padding:17px 24px; border-top:1px solid var(--line); overflow-wrap:anywhere; font-size:13px }
+.team-row .sales-person small,.team-count small { display:block; color:var(--muted); font-size:12px; margin-top:3px }
+.team-row .button { padding:7px 12px; min-height:36px; font-size:12px }
+.team-buttons { justify-content:flex-end; gap:6px }
+.team-buttons .icon-button { color:#53688f }
+.team-empty { padding:44px 20px 64px; border-top:1px solid var(--line); text-align:center }
+.team-empty>span { border-radius:20px; background:linear-gradient(130deg,#e4edff,#f0ecff); color:#4050d4; display:inline-grid; place-items:center; width:70px; height:70px; margin-bottom:18px }
+.team-empty svg { width:32px; height:32px }
+.team-empty p { margin:8px auto 23px; color:var(--muted); max-width:410px }
+.team-modal { color:var(--ink); border:0; padding:0; width:min(94vw,484px); max-height:94dvh; overflow:auto; border-radius:20px; box-shadow:0 36px 100px #08103735 }
+.team-modal form { padding:24px 26px; display:grid; grid-template-columns:minmax(0,1fr); gap:15px }
+.team-modal header { justify-content:space-between; margin-bottom:5px }
+.team-modal h2 { font-size:22px }
+.team-modal footer { justify-content:flex-end; border-top:1px solid var(--line); margin-top:5px; padding-top:18px }
+.team-modal label { font-size:13px; font-weight:700 }
+.team-modal label:not(.team-toggle) { display:grid; gap:6px; grid-template-columns:minmax(0,1fr) }
+.team-modal .team-toggle { gap:8px; cursor:pointer }
+.team-toggle input { width:17px; height:17px; margin:0; accent-color:var(--blue) }
+.team-modal p { margin:0; font-size:13px }
+.team-modal p:not(.error) { color:var(--muted) }
+.team-modal .error:empty { display:none }
+.sales-fields select[name=advisor_id] { max-width:100%; min-width:0; text-overflow:ellipsis }
+.channel-person [data-assign-chat] { padding:7px 11px; font-size:12px; min-height:35px; color:var(--blue) }
+@media(max-width:1190px){
+  .team-row { grid-template-columns:minmax(170px,1fr) 106px 92px auto; gap:10px; padding:15px }
+  .team-area { grid-column:1; grid-row:2; margin-left:55px; color:var(--muted) }
+  .team-summary { gap:17px }
+  .channel-person [data-assign-chat] span { display:none }
+}
+@media(max-width:760px){
+  .team-summary { flex-wrap:wrap; padding:20px; gap:16px; margin-bottom:15px }
+  .team-summary>div:first-child { width:100% }
+  .team-remaining,.team-places { font-size:12px; flex:1 }
+  .team-places i { width:auto; flex:1; min-width:3px }
+  .team-row { grid-template-columns:minmax(0,1fr) auto; gap:10px 6px; padding:17px 14px }
+  .team-row .sales-tag { grid-column:2; grid-row:1; justify-self:end; font-size:11px }
+  .team-area { grid-column:1/-1; margin-left:50px }
+  .team-count { grid-column:1 }
+  .team-modal form { padding:18px 16px; gap:13px }
+  .team-modal footer,.teams .sales-actions { gap:7px }
+  .teams .button { padding:8px 10px; font-size:12px }
+  .teams .sales-actions { justify-content:flex-end }
+  .teams .sales-actions [data-refresh] { margin:0 auto 0 0 }
+  .sales-filters [data-advisor] { max-width:100% }
+  .channel-person [data-assign-chat] { padding:6px 8px }
+}

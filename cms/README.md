@@ -116,6 +116,14 @@ Le menu **Ventas** est réservé aux administrateurs et aux comptes qui ont la p
 - **Leads** regroupe par courriel, ou à défaut par téléphone, les demandes identifiées. Une conversation anonyme peut être suivie via **Crear lead**.
 - **CRM** conserve l’étape, le responsable, les notes internes et la date du prochain contact dans `etapel_followups`. L’équipe déplace les cartes ou modifie la fiche. Aucun déploiement du site n’est nécessaire pour enregistrer. **Abrir o7 PulseCRM** ouvre la connexion de PulseCRM dans le Studio. La variable Railway `STUDIO_CRM_URL` accepte le futur lien de test HTTPS sur `crm.o7digitalgroup.com`. L’authentification PulseCRM reste indépendante. Aucune donnée de prospect n’est transférée.
 
+### Asesores · Teams
+
+Le mode `preview` permet à la responsable de créer des fiches de vendeurs et d’attribuer ou de réattribuer les contacts. Un vendeur peut être mis en pause sans perdre son historique. La limite est de 15 vendeurs actifs. Une fiche de vendeur ne crée aucun accès de connexion et ne déclenche ni courriel ni paiement. Une attribution CRM concerne le contact et ses conversations, sans modifier le mode IA ni l’opérateur en cours.
+
+L’installation se fait dans le projet Railway `etapel-cms` avec `railway variables --service directus --json | TEAM_MANAGER_ID=UUID_DE_LA_RESPONSABLE node cms/provision-teams.mjs`. Le script ajoute la collection privée `etapel_advisors`, le champ optionnel `advisor_id` du suivi et la politique de gestion au compte commercial choisi. Les anciens noms saisis à la main sont conservés jusqu’à la première réattribution. Seuls les titulaires des droits de gestion et de vente voient l’annuaire dans Studio.
+
+Sur le service `studio`, laisser `STUDIO_TEAMS_MODE` absent pour masquer le module ou utiliser `preview` pour préparer les affectations. Après accord sur le tarif, le mode `active` avec `STUDIO_TEAMS_PRICE_MXN` en pesos entiers positifs affiche le statut commercial et le montant mensuel du forfait. Sans montant valide, le statut reste « En preparación ». La facturation et les accès vendeurs individuels sont indépendants de cet affichage.
+
 ### Connexions
 
 - Le script `cms/studio/olivia.sql` est destiné à une seule installation sur le Channel Manager. Configurer un mot de passe aléatoire pour le rôle dédié, puis enregistrer son URL dans `OLIVIA_INBOX_URL` et le certificat de l’autorité PostgreSQL dans `OLIVIA_INBOX_CA` sur Railway, service `studio`. Le rôle ne lit que la vue filtrée sur Étapel. Ne jamais placer les accès administrateur de la base dans Studio. Pour un lancement local avec Olivia, installer aussi les dépendances avec `npm ci --prefix cms/studio`.
