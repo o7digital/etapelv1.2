@@ -13,7 +13,7 @@ const en = lang === 'en';
       <p>{en ? 'You can share a photo link in this form or send the photos by WhatsApp.' : 'Puedes compartir un enlace a las fotos en este formulario o enviarlas por WhatsApp.'}</p>
       <a class="btn outline-dark" href="https://wa.link/oowyzu" target="_blank" rel="noopener noreferrer">{en ? 'Send photos by WhatsApp' : 'Enviar fotos por WhatsApp'} ↗</a>
     </div>
-    <form data-studio-form class="quote-form" action="https://formspree.io/f/xeewlkng" method="POST">
+    <form class="quote-form" action="https://formspree.io/f/xeewlkng" method="POST">
       <input type="hidden" name="_subject" value="Cotización de filtros para cabina — Etapel" />
       <input type="hidden" name="producto" value={productName} />
       <label>{en ? 'Name *' : 'Nombre *'}<input name="nombre" autocomplete="name" required /></label>
@@ -35,7 +35,6 @@ const en = lang === 'en';
       <p class="wide help">{en ? 'By sending this request, you accept our ' : 'Al enviar esta solicitud, aceptas nuestro '}<a href={en ? '/en/privacy-policy' : '/aviso-de-privacidad'}>{en ? 'Privacy Notice' : 'Aviso de Privacidad'}</a>.</p>
       <button class="btn orange wide" type="submit">{en ? 'Request a quote' : 'Solicitar cotización'}</button>
     </form>
-    <script>import "../lib/studioIntake.js";</script>
   </div>
 </section>
 

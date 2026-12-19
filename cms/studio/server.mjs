@@ -4,15 +4,11 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { collections, contentHash, validateRecord, StudioError } from '../model.mjs';
 import { pageContext, translationHash, translatePage, approvalWrites } from '../translations.mjs';
-import { salesAccess, crmLink, oliviaReader, formspreeReader, salesData, followup } from './sales.mjs';
 import { previewPath, previewDocument } from './preview.mjs';
 
 export function createStudioServer(options = {}) {
   const config = { cms: process.env.DIRECTUS_URL, secret: process.env.STUDIO_SESSION_SECRET, origin: process.env.STUDIO_ORIGIN, site: process.env.STUDIO_SITE_URL || 'https://etapelv1-2.vercel.app', hook: process.env.VERCEL_DEPLOY_HOOK, translationKey:process.env.OPENAI_API_KEY, translationModel:process.env.TRANSLATION_MODEL || 'gpt-5.4-mini', translationEndpoint:'https://api.openai.com/v1/responses', secure: process.env.NODE_ENV === 'production', ...options };
   if (!config.cms || !config.secret || config.secret.length < 32) throw new Error('Configure Directus and a strong session secret.');
-  const olivia = options.olivia || oliviaReader(process.env.OLIVIA_INBOX_URL, process.env.OLIVIA_INBOX_CA);
-  const formspree = options.formspree || formspreeReader(process.env.FORMSPREE_READ_KEY);
-  const crm = crmLink(process.env.STUDIO_CRM_URL);
   const encryptionKey = createHash('sha256').update(config.secret).digest();
   const attempts = new Map();
   let queue = Promise.resolve(), lastPublish = 0;
@@ -77,16 +73,10 @@ export function createStudioServer(options = {}) {
   async function loadContent(token) {
     return Object.fromEntries(await Promise.all(collections.map(async name => [name, await all(name, token)])));
   }
-  async function salesSnapshot(token) {
-    const [chats, web, forms, tracking] = await Promise.all([
-      olivia().catch(() => null), all('etapel_submissions',token), formspree(), all('etapel_followups',token)
-    ]);
-    return { leads:salesData(chats || [],web,forms.items,tracking), olivia:chats !== null, formspree:forms.status, crm };
-  }
   async function serve(req, res) {
     const url = new URL(req.url, 'http://studio.local'), path = url.pathname;
     res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('X-Frame-Options', 'DENY'); res.setHeader('Referrer-Policy', 'same-origin');
-    res.setHeader('Content-Security-Policy', `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data: ${new URL(config.site).origin}; connect-src 'self'; frame-src 'self' https://crm.o7digitalgroup.com; frame-ancestors 'none'; form-action 'self'; base-uri 'none'`);
+    res.setHeader('Content-Security-Policy', `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data: ${new URL(config.site).origin}; connect-src 'self'; frame-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'`);
     if (path === '/health' && req.method === 'GET') return send(res, { ok: true });
     if (path === '/api/config' && req.method === 'GET') return send(res, { site: config.site, publishReady: Boolean(config.hook), translationReady:Boolean(config.translationKey) });
     if (path.startsWith('/api/')) {
@@ -107,23 +97,6 @@ export function createStudioServer(options = {}) {
       }
       if (path === '/api/logout' && req.method === 'POST') { const s = session(req); if (s?.refresh) await api('/auth/logout', null, 'POST', { refresh_token: s.refresh }).catch(() => {}); setSession(res, null); return send(res, { ok: true }); }
       const s = await auth(req, res);
-      if (path === '/api/sales' || path.startsWith('/api/sales/')) {
-        if (!salesAccess(await api('/permissions/me',s.access))) throw new StudioError(403,'Tu cuenta no tiene acceso a los leads.');
-        if (path === '/api/sales' && req.method === 'GET') return send(res,await salesSnapshot(s.access));
-        const id = path.match(/^\/api\/sales\/([a-f0-9]{64})$/)?.[1];
-        if (id && req.method === 'PATCH') {
-          const values = followup(await body(req));
-          return writes(async () => {
-            const current = (await salesSnapshot(s.access)).leads.find(lead => lead.id === id);
-            if (!current) throw new StudioError(404,'Este contacto no está disponible. Actualiza la lista.');
-            if (current.revision !== values.revision - 1) throw new StudioError(409,'Otra persona modificó el seguimiento. Actualiza la lista antes de guardar.');
-            if (current.revision) await api('/items/etapel_followups/' + id,s.access,'PATCH',values);
-            else await api('/items/etapel_followups',s.access,'POST',{id,...values});
-            return send(res,values);
-          });
-        }
-        throw new StudioError(405,'Método no permitido.');
-      }
       if (path === '/api/preview' && req.method === 'GET') {
         const route = url.searchParams.get('page'), template = previewPath(route);
         const response = await fetch(new URL(template, config.site), { signal:AbortSignal.timeout(20000), redirect:'error' });
@@ -150,7 +123,7 @@ export function createStudioServer(options = {}) {
         res.writeHead(200, {'Content-Type':type,'Cache-Control':'private, no-store'});
         return res.end(data);
       }
-      if (path === '/api/session' && req.method === 'GET') return send(res, { sales:salesAccess(await api('/permissions/me',s.access).catch(() => null)), email: s.user.email, name: [s.user.first_name, s.user.last_name].filter(Boolean).join(' ') });
+      if (path === '/api/session' && req.method === 'GET') return send(res, { email: s.user.email, name: [s.user.first_name, s.user.last_name].filter(Boolean).join(' ') });
       if (path === '/api/content' && req.method === 'GET') {
         const content = await loadContent(s.access);
         const scopes=[...new Set(content.etapel_texts.filter(row=>row.locale==='es').map(row=>row.page))];
@@ -245,9 +218,7 @@ export function createStudioServer(options = {}) {
       }
       throw new StudioError(404, 'Ruta no disponible.');
     }
-    const files = {
-      '/sales.js':['sales.js','text/javascript'], '/stages.js':['stages.js','text/javascript'], '/sales.css':['sales.css','text/css'],
-      '/': ['index.html', 'text/html'], '/app.js': ['app.js','text/javascript'], '/language-routes.js': ['language-routes.js','text/javascript'], '/visual-editor.js': ['visual-editor.js','text/javascript'], '/visual-editor.css': ['visual-editor.css','text/css'], '/style.css': ['style.css','text/css'], '/logo.svg': ['logo.svg','image/svg+xml'], '/workshop.webp': ['workshop.webp','image/webp'], '/fonts/manrope-studio-wght.ttf': ['fonts/manrope-studio-wght.ttf','font/ttf'], '/fonts/italiana.ttf': ['fonts/italiana.ttf','font/ttf'], ...Object.fromEntries(['painting','precision','jet-x'].map(name=>[`/assets/${name}.webp`,[`assets/${name}.webp`,'image/webp']])) };
+    const files = { '/': ['index.html', 'text/html'], '/app.js': ['app.js','text/javascript'], '/language-routes.js': ['language-routes.js','text/javascript'], '/visual-editor.js': ['visual-editor.js','text/javascript'], '/visual-editor.css': ['visual-editor.css','text/css'], '/style.css': ['style.css','text/css'], '/logo.svg': ['logo.svg','image/svg+xml'], '/workshop.webp': ['workshop.webp','image/webp'], '/fonts/manrope-studio-wght.ttf': ['fonts/manrope-studio-wght.ttf','font/ttf'], '/fonts/italiana.ttf': ['fonts/italiana.ttf','font/ttf'], ...Object.fromEntries(['painting','precision','jet-x'].map(name=>[`/assets/${name}.webp`,[`assets/${name}.webp`,'image/webp']])) };
     const staticFile = files[path];
     if (!staticFile || !['GET','HEAD'].includes(req.method)) throw new StudioError(404, 'Página no disponible.');
     const data = await readFile(new URL(`./public/${staticFile[0]}`, import.meta.url)).catch(error => {

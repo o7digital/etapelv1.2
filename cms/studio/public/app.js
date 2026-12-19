@@ -1,13 +1,10 @@
 import { visualEditorMarkup, mountVisualEditor } from './visual-editor.js';
-import { mountSales } from './sales.js';
 import { locales, languagePath } from './language-routes.js';
 const $ = selector => document.querySelector(selector);
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
 const state = { content: {}, config: {}, locale: 'es', translationLocale: 'en', query: '', status: '', family: '', page: 1, editing: null, editorDirty: false, dirty: false, publishing: false, liveHash: null, version: 0, translating: false, translationHashes: {} };
 Object.assign(state, { editorMode:'visual', visualDrafts:{}, visualMediaDrafts:{}, visualPrefs:{device:'desktop'}, saving:false, uploading:false });
-let visualEditor, sales;
-const salesNavigation = [['inbox','Inbox'],['leads','Leads'],['crm','CRM']];
-const navLabels = {overview:'MI ESPACIO',inbox:'VENTAS',home:'PÁGINAS DEL SITIO',catalog:'CATÁLOGO Y RECURSOS'};
+let visualEditor;
 const pages = [
   ['home','Inicio','/','/en','01'], ['about','Nosotros','/quienes-somos','/en/about-us','02'],
   ['training','CEDETEC','/capacitacion','/en/training','03'], ['support','Soporte técnico','/postventa','/en/after-sales','04'],
@@ -18,9 +15,6 @@ const navigation = [['overview','Resumen','◈'], ...pages.map(p => [p[0],p[1],p
 const titles = { overview:'Tu sitio, bajo control.', catalog:'Tecnología que merece conocerse.', families:'Una solución para cada necesidad.', brands:'Marcas que nos respaldan.', media:'La imagen de tu experiencia.', shared:'Los detalles también comunican.', 'catalog-pages':'Cada especialidad, en su lugar.' };
 let toastTimer, publicationTimer;
 const paths = {
-  inbox:'M3 14l3-10h12l3 10v6H3z M3 14h5l2 3h4l2-3h5',
-  leads:'M3 5h18v14H3z M8 9a2 2 0 1 0 .01 0 M5 16q3-4 6 0 M14 10h4 M14 14h4',
-  crm:'M3 4h18v16H3z M9 4v16 M15 4v16 M5 8h2 M11 8h2 M17 8h2',
   overview:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
   page:'M14 2H5v20h14V7z M14 2v5h5 M8 12h8 M8 16h6',
   catalog:'m12 3 9 5-9 5-9-5z M3 8v9l9 5 9-5V8 M12 13v9',
@@ -40,7 +34,7 @@ const paths = {
 };
 const icon = name => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[name] || paths.page}"/></svg>`;
 const number = value => new Intl.NumberFormat('es-MX').format(value);
-const hasUnsaved = () => sales?.dirty || state.dirty || state.editorDirty || state.translating || state.saving || state.uploading;
+const hasUnsaved = () => state.dirty || state.editorDirty || state.translating || state.saving || state.uploading;
 const textValue = row => state.visualDrafts[row.id] ?? (row.translation?.state==='pending' ? row.translation.value : row.value);
 function clearPageDrafts() { state.visualDrafts={};state.visualMediaDrafts={};state.dirty=false; }
 function setTextDraft(row,value) {
@@ -56,7 +50,7 @@ async function request(path, options = {}) {
   const response = await fetch(path, { ...options, headers: { ...(options.body && !(options.body instanceof File) ? { 'Content-Type':'application/json' } : {}), ...options.headers } });
   const data = await response.json();
   if (!response.ok) {
-    if (response.status === 401 && path !== '/api/login') { sales?.destroy(); sales = null; $('#studio-view').hidden = true; $('#login-view').hidden = false; }
+    if (response.status === 401 && path !== '/api/login') { $('#studio-view').hidden = true; $('#login-view').hidden = false; }
     throw new Error(data.error || 'No se pudo completar la solicitud.');
   }
   return data;
@@ -160,20 +154,11 @@ function renderMedia() {
 }
 function render() {
   visualEditor?.destroy();visualEditor=null;
-  sales?.destroy(); sales = null;
   const view = currentView();
-  const inSales = state.user?.sales && salesNavigation.some(([key]) => view === key);
-  const menu = state.user?.sales ? [navigation[0],...salesNavigation,...navigation.slice(1)] : navigation;
-  $('#publish').hidden = Boolean(inSales);
   const pageEditor=pages.some(p=>p[0]===view) || ['shared','catalog-pages'].includes(view);
   $('#main').classList.toggle('visual-page',pageEditor && state.editorMode==='visual');
-  $('#breadcrumb').textContent = menu.find(n => n[0] === view)?.[1] || 'Resumen';
-  $('#navigation').innerHTML = menu.map(([key,name]) => `${navLabels[key] ? `<span class="nav-label">${navLabels[key]}</span>` : ''}<a href="#${key}" class="${view === key ? 'active' : ''}" ${view === key ? 'aria-current="page"' : ''}><span class="nav-icon">${icon(key)}</span>${name}${view === key ? '<i></i>' : ''}</a>`).join('');
-  if (inSales) {
-    window.scrollTo({top:0,behavior:'instant'});
-    sales = mountSales($('#main'),view,{request,notify,escapeHtml,icon});
-    return;
-  }
+  $('#breadcrumb').textContent = navigation.find(n => n[0] === view)?.[1] || 'Resumen';
+  $('#navigation').innerHTML = navigation.map(([key,name]) => `${({overview:'MI ESPACIO',home:'PÁGINAS DEL SITIO',catalog:'CATÁLOGO Y RECURSOS'})[key] ? `<span class="nav-label">${({overview:'MI ESPACIO',home:'PÁGINAS DEL SITIO',catalog:'CATÁLOGO Y RECURSOS'})[key]}</span>` : ''}<a href="#${key}" class="${view === key ? 'active' : ''}" ${view === key ? 'aria-current="page"' : ''}><span class="nav-icon">${icon(key)}</span>${name}${view === key ? '<i></i>' : ''}</a>`).join('');
   let html;
   if (['catalog','families','brands'].includes(view)) html = renderCollection(view);
   else if (view === 'media') html = renderMedia();
@@ -248,9 +233,9 @@ $('#login-form').addEventListener('submit', async event => {
   try { const form = new FormData(formElement); await request('/api/login',{method:'POST',body:JSON.stringify(Object.fromEntries(form))}); formElement.reset(); await enter(); }
   catch(error) { $('#login-error').textContent = error.message; } finally { submit.disabled = false; }
 });
-$('#logout').addEventListener('click',async()=>{if(state.uploading){notify('Espera a que terminen de subir las fotografías.');return;}if(hasUnsaved() && !confirm('Tienes cambios sin guardar. ¿Quieres salir?'))return;await request('/api/logout',{method:'POST',body:'{}'});sales?.destroy();sales=null;state.user=null;state.content={};clearPageDrafts();visualEditor?.destroy();clearInterval(publicationTimer);$('#studio-view').hidden=true;$('#login-view').hidden=false;});
+$('#logout').addEventListener('click',async()=>{if(state.uploading){notify('Espera a que terminen de subir las fotografías.');return;}if(hasUnsaved() && !confirm('Tienes cambios sin guardar. ¿Quieres salir?'))return;await request('/api/logout',{method:'POST',body:'{}'});state.content={};clearPageDrafts();visualEditor?.destroy();clearInterval(publicationTimer);$('#studio-view').hidden=true;$('#login-view').hidden=false;});
 window.addEventListener('beforeunload',event=>{if(hasUnsaved()){event.preventDefault();event.returnValue='';}});
-window.addEventListener('hashchange',()=>{if(state.translating || state.saving || state.uploading){history.replaceState(null,'','#'+state.lastView);notify(state.uploading ? 'Espera a que terminen de subir las fotografías.' : 'La traducción sigue en curso. Espera a que termine.');return;}if((state.dirty || sales?.dirty) && !confirm('Hay cambios sin guardar. ¿Quieres cambiar de sección?')){history.replaceState(null,'','#'+state.lastView);return;}clearPageDrafts();state.translationError='';state.query='';state.status='';state.family='';state.page=1;state.lastView=currentView();setNav(false);render();});
+window.addEventListener('hashchange',()=>{if(state.translating || state.saving || state.uploading){history.replaceState(null,'','#'+state.lastView);notify(state.uploading ? 'Espera a que terminen de subir las fotografías.' : 'La traducción sigue en curso. Espera a que termine.');return;}if(state.dirty && !confirm('Hay textos sin guardar. ¿Quieres cambiar de sección?')){history.replaceState(null,'','#'+state.lastView);return;}clearPageDrafts();state.translationError='';state.query='';state.status='';state.family='';state.page=1;state.lastView=currentView();setNav(false);render();});
 function setNav(open) { $('#sidebar').classList.toggle('open',open); $('#nav-backdrop').hidden=!open; $('#mobile-menu').setAttribute('aria-expanded',String(open)); }
 $('#mobile-menu').onclick=()=>setNav(true);
 $('#nav-backdrop').onclick=()=>setNav(false);
