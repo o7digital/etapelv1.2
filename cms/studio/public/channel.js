@@ -1,3 +1,5 @@
+import { channelLanguages, translationBar } from './channel-languages.js';
+
 const manager = 'https://olivia-ai.o7digital.com/inbox?client=etapel';
 const states = { ai:'Olivia IA', manual:'En atención', solved:'Resuelta' };
 const authors = { visitor:'Visitante', ai:'Olivia IA', operator:'Asesor' };
@@ -45,9 +47,11 @@ export function mountChannel({request,escapeHtml:h,icon}) {
             ${popup?'':`<button type="button" class="icon-button" data-chats aria-label="Volver a los chats">${icon('right')}</button>`}
             <div data-identity></div>
           </div>
+          ${translationBar(icon)}
           <div class="sales-thread" tabindex="0" aria-label="Historial de conversación"></div>
           <div class="channel-controls" hidden>
             <div class="channel-mode"></div>
+            <div class="chat-preview" role="status" hidden></div>
             <form hidden>
               <textarea rows="2" maxlength="4000" required aria-label="Respuesta al visitante" placeholder="Escribe tu respuesta para el chat web…"></textarea>
               <button class="button primary" type="submit" disabled>${icon('send')} Enviar</button>
@@ -62,6 +66,13 @@ export function mountChannel({request,escapeHtml:h,icon}) {
     const list = $('.sales-list'), warning = $('.sales-status'), feedback = $('[role=alert]');
     let chats = [], active, filter = '', busy = false, disposed = false, seq = 0, pending, nonce;
     let previousList, previousIdentity, selected = chatId, online = false, canOperate = false;
+    const languages = channelLanguages({root,request,h,icon,refresh(redraw=true) {
+      controls();
+      if (redraw) {
+        renderTranscript(false);
+        renderList();
+      }
+    }});
     const dirty = () => busy || Boolean(draft.value.trim());
     const leave = () => !busy && (!dirty() || confirm('¿Descartar el mensaje sin enviar?'));
     const badge = chat => `<span class="channel-badge state-${h(chat.status)}">${label(chat)}</span>`;
@@ -71,7 +82,7 @@ export function mountChannel({request,escapeHtml:h,icon}) {
     function renderList() {
       if (!list) return;
       const term = normalize($('input').value.trim());
-      const matches = chats.filter(c=>!term || normalize([c.name,c.email,c.phone,c.preview,c.page].join(' ')).includes(term));
+      const matches = chats.filter(c=>!term || normalize([c.name,c.email,c.phone,c.preview,c.page,languages.label(c),languages.preview(c)].join(' ')).includes(term));
       for (const button of root.querySelectorAll('[data-mode]')) {
         const mode = button.dataset.mode;
         button.setAttribute('aria-pressed',mode===filter);
@@ -80,7 +91,7 @@ export function mountChannel({request,escapeHtml:h,icon}) {
       const rows = matches.filter(chat=>!filter || chat.status===filter);
       const html = rows.map(chat=>`<button class="sales-item" data-chat="${h(chat.id)}" aria-pressed="${chat.id===selected}">
         ${avatar(chat)}<span><span><b>${h(chat.name)}</b><time>${stamp(day,chat.receivedAt)}</time></span>
-          <small>${h(chat.preview||chat.page||'Chat web')}</small><span>${badge(chat)}<time>${stamp(hour,chat.receivedAt)}</time></span>
+          <small>${h(languages.preview(chat)||chat.preview||chat.page||'Chat web')}</small><span>${badge(chat)}${languages.label(chat)?`<em>${h(languages.label(chat))}</em>`:''}<time>${stamp(hour,chat.receivedAt)}</time></span>
         </span></button>`).join('') || '<p class="empty">Sin conversaciones para esta selección.</p>';
       const shown = !selected || rows.some(chat=>chat.id===selected);
       root.classList.toggle('filtered',!shown && !dirty() && !active?.mine && !root.classList.contains('reading'));
@@ -113,7 +124,7 @@ export function mountChannel({request,escapeHtml:h,icon}) {
       if (action) mode.querySelector('button').disabled = busy || !online;
       composer.hidden = !enabled && !draft.value && !(canOperate && mine);
       draft.readOnly = busy || !enabled;
-      submit.disabled = busy || !enabled || !draft.value.trim();
+      languages.controls(busy,enabled);
     }
     function renderChat(chat) {
       const changed = active?.id !== chat?.id;
@@ -122,7 +133,7 @@ export function mountChannel({request,escapeHtml:h,icon}) {
       if (changed) {draft.value=''; nonce=null; feedback.textContent='';}
       if (previous?.mine && !chat?.mine && !changed && draft.value) feedback.textContent='Ya no tienes el control. Tu borrador no se envió.';
       if (chat) {
-        const detail = [chat.email,chat.phone,chat.language?.toUpperCase(),chat.page].filter(Boolean).join(' · ');
+        const detail = [chat.email,chat.phone,chat.page].filter(Boolean).join(' · ');
         const identity = `${avatar(chat)}<div><strong>${h(chat.name)}</strong><small>${h(detail)}</small></div>${badge(chat)}`;
         if (identity!==previousIdentity) $('[data-identity]').innerHTML=identity;
         previousIdentity=identity;
@@ -130,20 +141,23 @@ export function mountChannel({request,escapeHtml:h,icon}) {
         previousIdentity=null;
         $('[data-identity]').textContent = 'Sin conversación';
       }
+      const updated = changed || JSON.stringify(previous?.messages)!==JSON.stringify(chat?.messages);
+      languages.sync(chat,changed,updated);
       controls();
-      if (changed || JSON.stringify(previous?.messages)!==JSON.stringify(chat?.messages)) {
-        const scroll = changed || transcript.scrollHeight-transcript.scrollTop-transcript.clientHeight<65;
-        const offset = transcript.scrollTop;
-        let last;
-        transcript.innerHTML = (chat?.messages||[]).map(message=>{
-          const current = stamp(day,message.at);
-          const separator = current !== last ? `<div class="channel-date">${current}</div>` : '';
-          last = current;
-          return `${separator}<div class="sales-message ${h(message.role)}"><div>${message.role==='ai'?icon('spark'):''}<b>${authors[message.role]}</b>
-            <time>${stamp(hour,message.at)}</time></div><p>${h(message.content)}</p></div>`;
-        }).join('') || '<p class="empty">Aún no hay mensajes.</p>';
-        transcript.scrollTop = scroll ? transcript.scrollHeight : offset;
-      }
+      if (updated) renderTranscript(changed);
+    }
+    function renderTranscript(changed) {
+      const scroll = changed || transcript.scrollHeight-transcript.scrollTop-transcript.clientHeight<65;
+      const offset = transcript.scrollTop;
+      let last;
+      transcript.innerHTML = (active?.messages||[]).map((message,index)=>{
+        const current = stamp(day,message.at);
+        const separator = current !== last ? `<div class="channel-date">${current}</div>` : '';
+        last = current;
+        return `${separator}<div class="sales-message ${h(message.role)}"><div>${message.role==='ai'?icon('spark'):''}<b>${authors[message.role]}</b>
+          <time>${stamp(hour,message.at)}</time></div>${languages.renderMessage(message,index)}</div>`;
+      }).join('') || '<p class="empty">Aún no hay mensajes.</p>';
+      transcript.scrollTop = scroll ? transcript.scrollHeight : offset;
     }
     async function load(id = selected) {
       const requestNumber = ++seq;
@@ -161,8 +175,8 @@ export function mountChannel({request,escapeHtml:h,icon}) {
         warning.textContent='';
         $('.channel-summary').textContent = popup ? 'Chat web de Etapel' :
           `${chats.length} conversaciones · ${chats.filter(c=>c.status==='manual').length} en atención manual`;
-        renderList();
         renderChat(chat);
+        renderList();
       } catch(error) {
         if (disposed || requestNumber!==seq) return;
         warning.textContent=error.message;
@@ -181,8 +195,9 @@ export function mountChannel({request,escapeHtml:h,icon}) {
       if (action==='ai' && !leave()) return;
       const payload = {action};
       if (action==='reply') {
-        if (!active.mine || !draft.value.trim()) return;
-        payload.content = draft.value.trim();
+        if (!active.mine || submit.disabled || !draft.value.trim()) return;
+        if (!languages.outgoing) return languages.prepare();
+        payload.content = languages.outgoing;
         payload.requestId = nonce ??= crypto.randomUUID();
       }
       busy=true;
@@ -194,6 +209,7 @@ export function mountChannel({request,escapeHtml:h,icon}) {
         await request('/api/sales/olivia/'+active.id,{method:'POST',body:JSON.stringify(payload)});
         ok=true;
         draft.value='';
+        languages.resetDraft();
         nonce=null;
       } catch(error) {
         feedback.textContent=error.message;
@@ -256,7 +272,7 @@ export function mountChannel({request,escapeHtml:h,icon}) {
     });
     $('input')?.addEventListener('input',renderList);
     composer.addEventListener('submit',event=>{event.preventDefault();act('reply');});
-    draft.addEventListener('input',()=>{nonce=null;controls();});
+    draft.addEventListener('input',()=>{nonce=null;languages.resetDraft();controls();});
     function tick() { if (!document.hidden && !pending && !busy && !disposed) load(); }
     const poll = setInterval(tick,5000);
     document.addEventListener('visibilitychange',tick);

@@ -90,7 +90,7 @@ test('Sales requires specific permissions, origin and current revision, persists
   await new Promise(resolve => upstream.listen(0,'127.0.0.1',resolve));
   const cms = 'http://127.0.0.1:' + upstream.address().port;
   const server = createStudioServer({cms,secret:'s'.repeat(40),secure:false,
-    channel,olivia:async () => {calls++; if (disconnected) throw Error(); return [chat];},formspree:formspreeReader('')});
+    channel,translationKey:'mock-key',olivia:async () => {calls++; if (disconnected) throw Error(); return [chat];},formspree:formspreeReader('')});
   await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
   t.after(()=>{server.closeAllConnections();server.close();upstream.closeAllConnections();upstream.close();});
   const origin = 'http://127.0.0.1:' + server.address().port, url = origin+'/api/sales';
@@ -102,11 +102,14 @@ test('Sales requires specific permissions, origin and current revision, persists
   assert.equal(calls,0);
   const chatUrl = url+'/olivia';
   const sendChat = (input,from=origin) => fetch(chatUrl+'/'+chatId,{method:'POST',headers:{cookie,origin:from},body:JSON.stringify(input)});
+  const translate=(input,from=origin)=>fetch(chatUrl+'/'+chatId+'/translate',{method:'POST',headers:{origin:from,cookie},body:JSON.stringify(input)});
+  assert.equal((await translate({target:'es'})).status,403);
   assert.equal((await fetch(chatUrl)).status,401);
   assert.equal((await sendChat({action:'manual'})).status,403);
   assert.equal(received.length,0);
   allowed = true;
   assert.equal((await sendChat({action:'manual'},'https://other.example')).status,403);
+  assert.equal((await translate({target:'es'},'https://other.example')).status,403);
   assert.equal((await sendChat({action:'manual',actor:'spoofed'})).status,400);
   assert.equal((await fetch(chatUrl+'?id=bad',{headers:{cookie}})).status,400);
   assert.equal(received.length,0);
@@ -115,6 +118,11 @@ test('Sales requires specific permissions, origin and current revision, persists
   assert.equal((await channelResponse.json()).canOperate,true);
   assert.equal((await sendChat({action:'manual'})).status,200);
   assert.deepEqual(received,[[chatId,'studio:'+actor],[chatId,actor,'manual',null,null]]);
+  assert.equal((await translate({target:'zh',draft:'Hola'})).status,403);
+  const translated=await translate({target:'es'});
+  assert.deepEqual(await translated.json(),{messages:[]});
+  assert.equal(translated.headers.get('cache-control'),'no-store');
+  assert.deepEqual(received.slice(2),[[chatId,'studio:'+actor],[chatId,'studio:'+actor]]);
   const response = await read();
   assert.equal(response.headers.get('cache-control'),'no-store');
   const visitor = (await response.json()).leads.find(l=>!l.isLead);
@@ -137,7 +145,7 @@ test('Sales requires specific permissions, origin and current revision, persists
   assert.equal(fallback.leads.length,1);
   allowed = false;
   assert.equal((await sendChat({action:'ai'})).status,403);
-  assert.equal(received.length,2);
+  assert.equal(received.length,4);
   assert.equal((await patch(values)).status,403);
 });
 

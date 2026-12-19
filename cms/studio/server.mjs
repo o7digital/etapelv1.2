@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { collections, contentHash, validateRecord, StudioError } from '../model.mjs';
 import { pageContext, translationHash, translatePage, approvalWrites } from '../translations.mjs';
 import { salesAccess, crmLink, oliviaReader, formspreeReader, salesData, followup } from './sales.mjs';
+import { chatTranslator } from './chat-translation.mjs';
 import { channelManager } from './channel.mjs';
 import { previewPath, previewDocument } from './preview.mjs';
 
@@ -13,6 +14,7 @@ export function createStudioServer(options = {}) {
   if (!config.cms || !config.secret || config.secret.length < 32) throw new Error('Configure Directus and a strong session secret.');
   const olivia = options.olivia || oliviaReader(process.env.OLIVIA_INBOX_URL, process.env.OLIVIA_INBOX_CA);
   const channel = options.channel || channelManager(process.env.OLIVIA_OPERATOR_URL, process.env.OLIVIA_INBOX_CA, process.env.OLIVIA_OPERATOR_IDS);
+  const translateChat = chatTranslator({key:config.translationKey,model:config.translationModel,endpoint:config.translationEndpoint});
   const formspree = options.formspree || formspreeReader(process.env.FORMSPREE_READ_KEY);
   const crm = crmLink(process.env.STUDIO_CRM_URL);
   const encryptionKey = createHash('sha256').update(config.secret).digest();
@@ -122,6 +124,12 @@ export function createStudioServer(options = {}) {
         if (path === '/api/sales' && req.method === 'GET') return send(res,await salesSnapshot(s.access));
         if (path === '/api/sales/olivia' && req.method === 'GET')
           return send(res,await channel.read(s.user.id,url.searchParams.get('id')));
+        const translateId = path.match(/^\/api\/sales\/olivia\/([^/]+)\/translate$/)?.[1];
+        if (translateId && req.method === 'POST') {
+          const input = await body(req);
+          const {chats,canOperate} = await channel.read(s.user.id,translateId);
+          return send(res,await translateChat(s.user.id,chats.find(c=>c.id===translateId),canOperate,input));
+        }
         const chat = path.match(/^\/api\/sales\/olivia\/([^/]+)$/)?.[1];
         if (chat && req.method === 'POST') return send(res,await channel.write(s.user.id,chat,await body(req)));
         const id = path.match(/^\/api\/sales\/([a-f0-9]{64})$/)?.[1];
@@ -261,6 +269,7 @@ export function createStudioServer(options = {}) {
     }
     const files = {
       '/photo-viewer.js':['photo-viewer.js','text/javascript'], '/photo-viewer.css':['photo-viewer.css','text/css'],
+      '/channel-languages.js':['channel-languages.js','text/javascript'],
       '/channel.js':['channel.js','text/javascript'], '/channel.css':['channel.css','text/css'],
       '/sales.js':['sales.js','text/javascript'], '/stages.js':['stages.js','text/javascript'], '/sales.css':['sales.css','text/css'],
       '/': ['index.html', 'text/html'], '/app.js': ['app.js','text/javascript'], '/language-routes.js': ['language-routes.js','text/javascript'], '/visual-editor.js': ['visual-editor.js','text/javascript'], '/visual-editor.css': ['visual-editor.css','text/css'], '/style.css': ['style.css','text/css'], '/logo.svg': ['logo.svg','image/svg+xml'], '/workshop.webp': ['workshop.webp','image/webp'], '/fonts/manrope-studio-wght.ttf': ['fonts/manrope-studio-wght.ttf','font/ttf'], '/fonts/italiana.ttf': ['fonts/italiana.ttf','font/ttf'], ...Object.fromEntries(['painting','precision','jet-x'].map(name=>[`/assets/${name}.webp`,[`assets/${name}.webp`,'image/webp']])) };

@@ -114,3 +114,52 @@
   .channel.filtered .channel-choose { display:grid; place-items:center; color:var(--muted); background:var(--paper) }
   .channel.filtered .channel-reader { display:none }
 }
+
+/* The language switch belongs to the conversation, including in CRM. */
+.channel .sales-item em { font-style:normal; font-size:11px; font-weight:700; color:#535d85; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.chat-languages,.chat-language-pair,[data-translate-chat] { display:flex; align-items:center; gap:7px }
+.chat-languages { flex-wrap:wrap; flex:none; padding:10px clamp(16px,2vw,32px); border-bottom:1px solid #dfe5f4; background:linear-gradient(110deg,#eef2ff,#f5f5ff); color:#324783; justify-content:space-between }
+.chat-language-pair { gap:6px; flex:1; min-width:0 }
+.chat-language-pair svg { color:#5368c4; width:16px }
+.chat-language-pair select { color:#243a77; background-color:#ffffffad; border-color:#d7dff6; min-width:0; height:32px; width:auto; max-width:138px; padding:4px 7px; border-radius:8px; font-size:12px; font-weight:700; cursor:pointer }
+.chat-language-pair [data-reader] { max-width:108px }
+[data-translate-chat] { border:0; padding:5px 0; color:#2f49c1; background:none; font-size:12px; font-weight:800; flex-direction:row-reverse }
+[data-translate-chat]::before { content:""; width:35px; height:21px; border-radius:16px; background:radial-gradient(circle at 10.5px 50%,white 7px,transparent 8px),#919fbd; box-shadow:inset 0 1px 2px #14235a22 }
+[data-translate-chat][aria-checked=true]::before { background:radial-gradient(circle at 24.5px 50%,white 7px,transparent 8px),var(--blue) }
+.chat-progress { flex:1 0 100%; font-size:12px; font-weight:650 }
+.chat-progress:empty { display:none }
+.chat-progress button { background:none; color:var(--blue); text-decoration:underline; border:0; font-weight:750 }
+.chat-original { margin-top:9px; border-top:1px solid #9aabd441; padding-top:7px; color:#505f85; font-size:13px }
+.chat-original summary { cursor:pointer; font-size:11.5px; color:#4055ae; font-weight:750 }
+.chat-preview { background:#e9f8f2; border:1px solid #cde9df; color:#125747; border-radius:11px; margin-top:12px; padding:10px 13px; font-size:12px; overflow:auto; max-height:min(17dvh,140px) }
+.chat-preview p { white-space:pre-wrap; overflow-wrap:anywhere; margin:4px 0 0; font-size:14px; color:#122e34 }
+.channel .sales-thread { min-height:0 }
+.channel .channel-controls { max-height:53%; overflow-y:auto; flex-shrink:0 }
+.channel-controls form textarea { min-width:0 }
+@media(max-width:1160px) {
+  .chat-languages { padding:9px 12px }
+  .chat-language-pair>svg:first-child { display:none }
+  .chat-language-pair select { max-width:125px }
+}
+@media(max-width:600px) {
+  .chat-languages { gap:5px; padding:8px }
+  .chat-language-pair { gap:2px }
+  .chat-language-pair select { width:52%; padding:3px 1px; font-size:11px }
+  .chat-language-pair [data-reader] { width:42% }
+  .chat-language-pair svg { width:12px }
+  [data-translate-chat] { gap:4px; font-size:11px; text-align:left }
+  [data-translate-chat]::before { flex:none }
+  .channel-controls form:has(button:not([disabled])) { align-items:center }
+  .channel-controls .button { white-space:normal; line-height:1.3; max-width:125px }
+  .channel-controls form .button { max-width:104px }
+}
+@media(max-width:370px) {
+  .chat-languages { gap:3px; padding-inline:6px }
+  [data-translate-chat] { max-width:104px }
+  .channel .sales-item>span>span { gap:6px }
+}
+@media(max-height:620px) {
+  .channel-dialog { height:100dvh; overflow-y:auto }
+  .channel-dialog .channel-layout { flex:none; min-height:455px }
+  .channel.reading .channel-layout { min-height:470px }
+}
