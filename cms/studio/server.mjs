@@ -42,7 +42,14 @@ export function createStudioServer(options = {}) {
     const form = data instanceof FormData;
     const response = await fetch(config.cms.replace(/\/$/, '') + path, { method, headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(data !== undefined && !form ? { 'Content-Type': 'application/json' } : {}) }, body: data === undefined ? undefined : form ? data : JSON.stringify(data), signal: AbortSignal.timeout(45000), redirect: 'error' });
     const payload = response.status === 204 ? null : await response.json().catch(() => null);
-    if (!response.ok) throw new StudioError([401,403].includes(response.status) ? response.status : 502, response.status === 401 ? 'Tu sesión ha terminado. Vuelve a entrar.' : response.status === 403 ? 'Tu cuenta no tiene permiso para esta acción.' : 'Directus no pudo completar la solicitud. Inténtalo de nuevo.');
+    if (!response.ok) {
+      if (path === '/auth/login' && response.status === 401)
+        throw new StudioError(401, 'Correo o contraseña incorrectos. Si usas el autocompletado, revisa la contraseña guardada.');
+      if (response.status === 401) throw new StudioError(401, 'Tu sesión ha terminado. Vuelve a entrar.');
+      if (response.status === 403) throw new StudioError(403, 'Tu cuenta no tiene permiso para esta acción.');
+      if (response.status === 429) throw new StudioError(429, 'Demasiadas solicitudes. Espera un momento antes de volver a intentar.');
+      throw new StudioError(502, 'Directus no pudo completar la solicitud. Inténtalo de nuevo.');
+    }
     return payload?.data;
   }
   async function auth(req, res) {
@@ -94,13 +101,14 @@ export function createStudioServer(options = {}) {
       if (req.method !== 'GET' && req.headers.origin !== (config.origin || `http://${req.headers.host}`)) throw new StudioError(403, 'Origen de solicitud no permitido.');
       if (path === '/api/login' && req.method === 'POST') {
         const input = await body(req);
-        if (typeof input.email !== 'string' || typeof input.password !== 'string' || input.email.length > 200 || input.password.length > 300) throw new StudioError(400, 'Introduce tu correo y contraseña.');
-        const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',')[0], key = ip + ':' + input.email.toLowerCase();
+        if (typeof input?.email !== 'string' || !input.email.trim() || typeof input.password !== 'string' || !input.password || input.email.length > 200 || input.password.length > 300) throw new StudioError(400, 'Introduce tu correo y contraseña.');
+        const email = input.email.trim().toLowerCase();
+        const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',')[0], key = ip + ':' + email;
         if (attempts.size > 2000) for (const [k, v] of attempts) if (v.until < Date.now()) attempts.delete(k);
         const previous = attempts.get(key), ipAttempt = attempts.get(ip);
         if ([previous, ipAttempt].some(a => a?.until > Date.now() && a.count >= 10)) throw new StudioError(429, 'Espera un minuto antes de volver a intentar.');
         for (const k of [key, ip]) { const prev = attempts.get(k); attempts.set(k, { count: prev?.until > Date.now() ? prev.count + 1 : 1, until: Date.now() + 60000 }); }
-        const data = await api('/auth/login', null, 'POST', { email: input.email, password: input.password, mode: 'json' });
+        const data = await api('/auth/login', null, 'POST', { email, password: input.password, mode: 'json' });
         await api('/users/me?fields=id', data.access_token);
         setSession(res, { access: data.access_token, refresh: data.refresh_token, accessUntil: Date.now() + data.expires, until: Date.now() + 7 * 86400000 });
         attempts.delete(key); return send(res, { ok: true });

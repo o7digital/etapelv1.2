@@ -8,7 +8,7 @@ test('Studio keeps tokens private, enforces sessions, origins, field allowlists,
   const upstream=http.createServer(async(req,res)=>{
     const chunks=[];for await(const part of req)chunks.push(part);const body=chunks.length?JSON.parse(Buffer.concat(chunks).toString()):null;
     const send=(status,data)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify({data}));};
-    if(req.url==='/auth/login')return send(body.password==='correct'?200:401,{access_token:'private-access',refresh_token:'private-refresh',expires:900000});
+    if(req.url==='/auth/login')return send(body.password==='correct' && body.email==='owner@example.com'?200:401,{access_token:'private-access',refresh_token:'private-refresh',expires:900000});
     if(req.url==='/auth/logout'){active=false;return send(200,null);}
     if(req.headers.authorization!=='Bearer private-access'||!active)return send(401,null);
     if(req.url.startsWith('/users/me'))return send(200,{id:'owner',email:'owner@example.com',first_name:'Owner'});
@@ -24,7 +24,13 @@ test('Studio keeps tokens private, enforces sessions, origins, field allowlists,
   const write=(path,body,cookie,origin='http://studio.test',method='POST')=>fetch(root+path,{method,headers:{origin,'content-type':'application/json',...(cookie?{cookie}:{})},body:JSON.stringify(body)});
   assert.equal((await fetch(root+'/api/content')).status,401);
   assert.equal((await write('/api/login',{email:'owner@example.com',password:'correct'},null,'https://other.example')).status,403);
-  const login=await write('/api/login',{email:'owner@example.com',password:'correct'});
+  const invalid=await write('/api/login',{email:'owner@example.com',password:'old'});
+  assert.equal(invalid.status,401);
+  assert.equal(invalid.headers.get('set-cookie'),null);
+  const message=(await invalid.json()).error;
+  assert.match(message,/Correo o contraseña incorrectos/);
+  assert.doesNotMatch(message,/sesión/);
+  const login=await write('/api/login',{email:' Owner@Example.com ',password:'correct'});
   assert.equal(login.status,200);const cookie=login.headers.get('set-cookie').split(';')[0];
   assert.match(login.headers.get('set-cookie'),/HttpOnly/);assert.match(login.headers.get('set-cookie'),/SameSite=Strict/);
   assert.ok(!JSON.stringify(await login.json()).includes('private-access'));
@@ -36,7 +42,9 @@ test('Studio keeps tokens private, enforces sessions, origins, field allowlists,
   assert.equal((await write('/api/records/etapel_texts/test-text',{value:'Stale',status:'published',revision:0},cookie,undefined,'PATCH')).status,409);
   assert.equal((await write('/api/upload',{},cookie)).status,400);
   assert.equal((await write('/api/logout',{},cookie)).status,200);
-  assert.equal((await fetch(root+'/api/session',{headers:{cookie}})).status,401);
+  const expired=await fetch(root+'/api/session',{headers:{cookie}});
+  assert.equal(expired.status,401);
+  assert.match((await expired.json()).error,/sesión ha terminado/);
 });
 
 test('Studio publishes the current content fingerprint only for a content editor', async t => {
