@@ -22,7 +22,7 @@ export function visualEditorMarkup({icon,route, locale, translationReady, transl
 }
 
 export function mountVisualEditor(root, options) {
-  const {route, rows, allTexts, media, drafts, mediaDrafts, imageUrl, onText, onMedia, onSave, notify, locale, prefs} = options;
+  const {openPhotos, zoomButton, route, rows, allTexts, media, drafts, mediaDrafts, imageUrl, onText, onMedia, onSave, notify, locale, prefs} = options;
   const frame = root.querySelector('iframe'), viewport = root.querySelector('.visual-viewport');
   const inspector = root.querySelector('.inspector-content'), library = root.querySelector('.visual-library');
   const byId = new Map(rows.map(row=>[row.id,row])), bySource = new Map(media.map(row=>[row.source,row]));
@@ -66,7 +66,7 @@ export function mountVisualEditor(root, options) {
     const slide = element?.closest('.hero-slide');
     if (slide && slides.includes(slide)) showSlide(slides.indexOf(slide));
     selected={type:'image',row,element};highlight(element);root.querySelectorAll('[data-inspector]').forEach(b=>b.classList.toggle('active',b.dataset.inspector==='edit'));
-    inspector.innerHTML=`<div class="inspector-kind">▧ FOTOGRAFÍA</div><h2>Editar imagen</h2><img class="inspector-photo" src="${esc(photoUrl(row))}" alt="${esc(row.title)}"><label class="inspector-label">Descripción de la imagen<input data-image-title maxlength="500" value="${esc(mediaValue(row).title)}" aria-label="Descripción de la imagen seleccionada"></label><button class="button primary full" data-upload-photo>↑ Subir una foto</button><button class="button quiet full" data-choose-photo>Elegir de la biblioteca</button><p class="inspector-note">JPG, PNG, WebP o AVIF · Hasta 25 MB.<br><br>Esta foto se actualizará en todos los lugares donde se utiliza después de publicar.</p>`;
+    inspector.innerHTML=`<div class="inspector-kind">▧ FOTOGRAFÍA</div><h2>Editar imagen</h2>${zoomButton('inspector',row.title,`<img class="inspector-photo" src="${esc(photoUrl(row))}" alt="${esc(row.title)}">`)}<label class="inspector-label">Descripción de la imagen<input data-image-title maxlength="500" value="${esc(mediaValue(row).title)}" aria-label="Descripción de la imagen seleccionada"></label><button class="button primary full" data-upload-photo>↑ Subir una foto</button><button class="button quiet full" data-choose-photo>Elegir de la biblioteca</button><p class="inspector-note">JPG, PNG, WebP o AVIF · Hasta 25 MB.<br><br>Esta foto se actualizará en todos los lugares donde se utiliza después de publicar.</p>`;
     listen(inspector.querySelector('[data-upload-photo]'),'click',()=>root.querySelector('.visual-file-input').click());
     listen(inspector.querySelector('[data-choose-photo]'),'click',()=>{renderLibrary('');library.showModal();});
     listen(inspector.querySelector('[data-image-title]'),'input',e=>{onMedia(row,{...mediaDrafts[row.id],file:mediaDrafts[row.id]?.file ?? row.file,title:e.target.value});updateStatus();});
@@ -118,7 +118,8 @@ export function mountVisualEditor(root, options) {
   }
   function renderLibrary(query) {
     const filtered=media.filter(row=>(row.title+' '+row.source).toLowerCase().includes(query.toLowerCase())).slice(0,60);
-    root.querySelector('.visual-library-grid').innerHTML=filtered.map(row=>`<button type="button" data-library-image="${row.id}"><img src="${esc(photoUrl(row))}" alt="" loading="lazy"><span>${esc(row.title)}</span></button>`).join('') || '<p>No se encontraron fotografías.</p>';
+    root.querySelector('.visual-library-grid').innerHTML=filtered.map(row=>`<div class="visual-choice">${zoomButton('picker',row.title,`<img src="${esc(photoUrl(row))}" alt="" loading="lazy">`)}
+      <button type="button" data-library-image="${row.id}"><span>${esc(row.title)}</span><b>Elegir foto</b></button></div>`).join('') || '<p>No se encontraron fotografías.</p>';
   }
   async function choosePhoto(row) {
     const target=selected?.row;if(!target || selected.type!=='image')return;
@@ -142,7 +143,8 @@ export function mountVisualEditor(root, options) {
   function showOutline() {
     const sections=new Map();
     for(const row of rows.filter(r=>r.section!=='SEO').sort((a,b)=>a.sort-b.sort)){if(!sections.has(row.section))sections.set(row.section,[]);sections.get(row.section).push(row);}
-    inspector.innerHTML=`<div class="inspector-kind">TU PÁGINA POR DENTRO</div><h2>Todo, en su lugar.</h2><p class="inspector-note">Elige un texto o una foto para localizarlo en la página.</p><div class="visual-outline">${[...sections].map(([section,items],i)=>`<details ${i===0 ? 'open' : ''}><summary>${esc(section)}<span>${items.length}</span></summary>${items.map(row=>`<button data-outline-text="${row.id}">${esc(valueOf(row).slice(0,95))}</button>`).join('')}</details>`).join('')}</div><h3 class="outline-photo-title">Fotografías de esta página</h3><div class="outline-photos">${[...pictures].map(([id,{row}])=>`<button data-outline-image="${id}"><img src="${esc(photoUrl(row))}" alt="" loading="lazy"><span>${esc(row.title)}</span></button>`).join('')}</div>`;
+    inspector.innerHTML=`<div class="inspector-kind">TU PÁGINA POR DENTRO</div><h2>Todo, en su lugar.</h2><p class="inspector-note">Elige un texto o una foto para localizarlo en la página.</p><div class="visual-outline">${[...sections].map(([section,items],i)=>`<details ${i===0 ? 'open' : ''}><summary>${esc(section)}<span>${items.length}</span></summary>${items.map(row=>`<button data-outline-text="${row.id}">${esc(valueOf(row).slice(0,95))}</button>`).join('')}</details>`).join('')}</div><h3 class="outline-photo-title">Fotografías de esta página</h3><div class="outline-photos">${[...pictures].map(([id,{row}])=>`<div class="visual-choice">${zoomButton('outline',row.title,`<img src="${esc(photoUrl(row))}" alt="" loading="lazy">`)}
+      <button data-outline-image="${id}"><span>${esc(row.title)}</span><b>Editar</b></button></div>`).join('')}</div>`;
   }
   function setDevice(next) {
     device=next;prefs.device=next;
@@ -194,10 +196,11 @@ export function mountVisualEditor(root, options) {
       const select=()=>{
         const sources=[...(img.closest('picture')?.querySelectorAll('[data-etapel-images]') || [img])].flatMap(el=>JSON.parse(el.dataset.etapelImages));
         const actual=sources.map(s=>bySource.get(s)).find(r=>r && photoUrl(r)===img.currentSrc) || row;
-        showImage(actual,img);
+        if(mode==='preview') openPhotos([{src:img.currentSrc || photoUrl(actual),title:mediaValue(actual).title}],0,'Vista previa');
+        else showImage(actual,img);
       };
-      listen(img,'click',e=>{if(mode==='edit'){e.preventDefault();e.stopPropagation();select();}});
-      listen(img,'keydown',e=>{if(mode==='edit' && ['Enter',' '].includes(e.key)){e.preventDefault();select();}});
+      listen(img,'click',e=>{e.preventDefault();e.stopPropagation();select();});
+      listen(img,'keydown',e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();select();}});
     }
     // Studio pauses animations, so make each cover photo selectable by hand.
     slides = [...doc.querySelectorAll('.hero-slider>.hero-slide:has(img[data-studio-photo])')];
@@ -212,6 +215,18 @@ export function mountVisualEditor(root, options) {
   }
   listen(frame,'load',activate);
   listen(root,'click',event=>{
+    const preview=event.target.closest('[data-enlarge]');
+    if(preview) {
+      if(preview.dataset.enlarge==='inspector') {
+        const {row}=selected;
+        openPhotos([{src:photoUrl(row),title:mediaValue(row).title}],0,'Editor visual');
+      } else {
+        const buttons=[...preview.parentElement.parentElement.querySelectorAll('[data-enlarge]')];
+        const items=buttons.map(button=>({src:button.querySelector('img').src,title:button.nextElementSibling.querySelector('span').textContent}));
+        openPhotos(items,buttons.indexOf(preview),preview.dataset.enlarge==='picker'?'Biblioteca':'Imágenes de la página');
+      }
+      return;
+    }
     const action=event.target.closest('[data-visual]')?.dataset.visual;
     if(action==='save')onSave();
     if(action==='edit' || action==='preview')setMode(action);

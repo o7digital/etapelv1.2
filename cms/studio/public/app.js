@@ -1,3 +1,4 @@
+import { createPhotoViewer } from './photo-viewer.js';
 import { visualEditorMarkup, mountVisualEditor } from './visual-editor.js';
 import { mountSales, salesOverview } from './sales.js';
 import { locales, languagePath } from './language-routes.js';
@@ -18,6 +19,9 @@ const titles = Object.fromEntries(navigation);
 let requestedThread = null;
 let toastTimer, publicationTimer;
 const paths = {
+  magnify:'M17.5 10.5a7 7 0 1 1-14 0 7 7 0 0 1 14 0 M16 16l5 5 M7.5 10.5h6 M10.5 7.5v6',
+  plus:'M5 12h14M12 5v14', minus:'M5 12h14',
+  contrast:'M12 3a9 9 0 1 1-.01 0 M12 3v18 M15 4v16 M18 6v12',
   desktop:'M2 4h20v13H2z M8 21h8 M12 17v4',
   tablet:'M5 2h14v20H5z M11 19h2',
   mobile:'M7 2h10v20H7z M11 19h2',
@@ -57,6 +61,7 @@ const paths = {
   privacy:'m12 2 9 4v6c0 5-9 10-9 10S3 17 3 12V6z m-4 10 3 3 5-6',
 };
 const icon = name => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[name] || paths.page}"/></svg>`;
+const openPhotos = createPhotoViewer(icon);
 const number = value => new Intl.NumberFormat('es-MX').format(value);
 const plain = text => text.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim();
 const ribbons = `<svg viewBox="0 0 720 340" preserveAspectRatio="none" aria-hidden="true">
@@ -173,6 +178,45 @@ const collection = name => state.content['etapel_' + name] || [];
 const sitePath = page => state.config.site.replace(/\/$/, '') + (page.startsWith('/') ? page : '/');
 const imageUrl = row => row.file ? '/api/files/' + row.file : sitePath(row.source);
 function imageFor(path) { const row = collection('media').find(r => r.source === path); return row ? imageUrl(row) : sitePath(path); }
+function zoomButton(kind,title,content='',id='',count=1) {
+  return `<button type="button" class="photo-open" data-enlarge="${kind}" data-photo-id="${escapeHtml(id)}"
+    aria-haspopup="dialog" aria-label="Ampliar · ${escapeHtml(title)}" title="Ampliar imagen">
+    ${content}<span class="zoom-mark">${icon('magnify')}${count>1 ? `<span>${count} fotos</span>` : ''}</span>
+  </button>`;
+}
+function galleryPaths(p) {
+  return [...new Set([p.image,...(p.gallery || [])].filter(Boolean))];
+}
+function productPhoto(row,name) {
+  const p=row.payload;
+  return zoomButton(name,p.name || p.title,
+    `<img src="${escapeHtml(imageFor(p.image))}" alt="" loading="lazy">`,row.id,galleryPaths(p).length);
+}
+const visibleMedia = () => collection('media').filter(row =>
+  plain(`${row.title} ${row.page} ${row.source}`).includes(plain(state.query)));
+function showPhoto(target) {
+  const {enlarge,photoId}=target.dataset;
+  if (enlarge==='media') {
+    const rows=visibleMedia();
+    openPhotos(rows.map(row=>({src:imageUrl(row),title:row.title})),rows.findIndex(row=>row.id===photoId),'Biblioteca');
+  } else if (enlarge==='products' || enlarge==='families') {
+    const {payload:p}=collection(enlarge).find(row=>row.id===photoId);
+    const title=p.name || p.title;
+    openPhotos(galleryPaths(p).map(path=>({src:imageFor(path),title})),0,'Catálogo');
+  } else if (enlarge==='gallery') {
+    const tiles=[...document.querySelectorAll('.gallery-tile:not([hidden])')];
+    const items=tiles.map(tile=>({src:tile.querySelector('img').src,title:tile.querySelector('label').textContent}));
+    openPhotos(items,tiles.indexOf(target.closest('.gallery-tile')),'Galería');
+  } else if (enlarge==='cover') {
+    const form = new FormData($('#editor-form'));
+    const paths=galleryPaths({image:form.get('image'),gallery:form.getAll('gallery')});
+    const title=form.get('name') || form.get('title') || 'Fotografía de portada';
+    openPhotos(paths.map(path=>({src:imageFor(path),title})),0,'Fotos de la ficha');
+  } else if (enlarge==='original') {
+    const img=target.querySelector('img');
+    openPhotos([{src:img.src,title:$('#editor-form [name=title]').value || img.alt}],0,'Biblioteca');
+  }
+}
 function currentView() { return location.hash.slice(1) || 'overview'; }
 function button(label, action, cls = 'button quiet') { return `<button type="button" class="${cls}" data-action="${action}">${label}</button>`; }
 function heading(title, subtitle, action = '') { return `<div class="page-heading"><div><h1>${escapeHtml(title)}</h1><p>${escapeHtml(subtitle)}</p></div>${action}</div>`; }
@@ -305,20 +349,22 @@ function renderCollection(view) {
   if(catalog && state.layout==='grid') return title+tools+`<div class="product-grid">
     ${page.rows.map(row=>{
       const p=row.payload;
-      return `<button class="panel product" data-edit="${row.id}" data-collection="products">
-        <span class="product-top">${status(row)}${icon('edit')}</span>
-        ${p.image ? `<img src="${escapeHtml(imageFor(p.image))}" alt="" loading="lazy">` : icon('catalog')}
-        <span class="product-info"><strong>${escapeHtml(p.brand)}</strong><b>${escapeHtml(p.name)}</b>
-        <small>${escapeHtml(family(row))}</small></span>
-      </button>`;
+      return `<article class="panel product">
+        <div class="product-top">${status(row)}${icon('edit')}</div>
+        ${p.image ? productPhoto(row,name) : icon('catalog')}
+        <button class="product-info" data-edit="${row.id}" data-collection="products" aria-label="Editar · ${escapeHtml(p.name)}">
+          <strong>${escapeHtml(p.brand)}</strong><b>${escapeHtml(p.name)}</b>
+          <small>${escapeHtml(family(row))}</small>
+        </button>
+      </article>`;
     }).join('')}
   </div>${!filtered.length ? '<div class="empty">No se encontraron fichas.</div>' : ''}${page.footer}`;
-  return title + tools + `<div class="table-panel"><div class="table-scroll"><table><thead><tr><th>${view === 'catalog' ? 'PRODUCTO' : 'CONTENIDO'}</th><th>${view === 'catalog' ? 'MARCA / FAMILIA' : 'ORDEN'}</th><th>ESTADO</th><th></th></tr></thead><tbody>${page.rows.map(row => `<tr><td><div class="record-name">${row.payload.image ? `<img src="${escapeHtml(imageFor(row.payload.image))}" alt="" loading="lazy">` : '<span class="record-letter">'+escapeHtml((row.payload.name || row.payload.title).slice(0,1))+'</span>'}<div><b>${escapeHtml(row.payload.name || row.payload.title)}</b><small>${escapeHtml(row.payload.summary?.slice(0,100) || row.payload.pageDescription?.slice(0,100) || row.payload.note || '')}</small></div></div></td><td>${escapeHtml(view === 'catalog' ? row.payload.brand : row.sort)}${view === 'catalog' ? `<small class="family-name">${escapeHtml(family(row))}</small>` : ''}</td><td><span class="badge ${row.status}">${({ published:'Publicado',draft:'Borrador',archived:'Archivado' })[row.status]}</span></td><td><button class="edit-button" data-edit="${row.id}" data-collection="${name}">Editar ↗</button></td></tr>`).join('')}</tbody></table></div>${!filtered.length ? '<div class="empty">No se encontraron fichas.</div>' : ''}${page.footer}</div>`;
+  return title + tools + `<div class="table-panel"><div class="table-scroll"><table><thead><tr><th>${view === 'catalog' ? 'PRODUCTO' : 'CONTENIDO'}</th><th>${view === 'catalog' ? 'MARCA / FAMILIA' : 'ORDEN'}</th><th>ESTADO</th><th></th></tr></thead><tbody>${page.rows.map(row => `<tr><td><div class="record-name">${row.payload.image ? productPhoto(row,name) : '<span class="record-letter">'+escapeHtml((row.payload.name || row.payload.title).slice(0,1))+'</span>'}<div><b>${escapeHtml(row.payload.name || row.payload.title)}</b><small>${escapeHtml(row.payload.summary?.slice(0,100) || row.payload.pageDescription?.slice(0,100) || row.payload.note || '')}</small></div></div></td><td>${escapeHtml(view === 'catalog' ? row.payload.brand : row.sort)}${view === 'catalog' ? `<small class="family-name">${escapeHtml(family(row))}</small>` : ''}</td><td><span class="badge ${row.status}">${({ published:'Publicado',draft:'Borrador',archived:'Archivado' })[row.status]}</span></td><td><button class="edit-button" data-edit="${row.id}" data-collection="${name}">Editar ↗</button></td></tr>`).join('')}</tbody></table></div>${!filtered.length ? '<div class="empty">No se encontraron fichas.</div>' : ''}${page.footer}</div>`;
 }
 function renderMedia() {
-  const filtered = collection('media').filter(row => `${row.title} ${row.page} ${row.source}`.toLowerCase().includes(state.query.toLowerCase()));
+  const filtered = visibleMedia();
   const page = paginate(filtered);
-  return `${heading(titles.media,'Sube tus fotografías y elígelas para las páginas, productos y familias.',button('↑ Subir fotos','upload-media','button primary'))}<div class="media-upload-zone" data-photo-dropzone><span class="upload-symbol" aria-hidden="true">↑</span><div><h2>Sube tus fotografías</h2><p>Elige varias fotos de tu equipo o arrástralas aquí.</p><small>JPG, PNG, WebP o AVIF · Hasta 25 MB por foto.</small></div>${button('Elegir fotos','upload-media','button primary')}</div><p id="media-upload-status" class="photo-upload-status" role="status" aria-live="polite"></p><div class="list-toolbar"><span>${filtered.length} imágenes</span><label class="search"><span>Buscar</span><input id="collection-search" type="search" placeholder="Imagen, producto o página…" value="${escapeHtml(state.query)}"></label></div><div class="media-grid">${page.rows.map(row => `<article class="media-card"><div class="media-image"><img src="${escapeHtml(imageUrl(row))}" alt="${escapeHtml(row.title)}" loading="lazy">${row.file ? '<span class="badge published">Actualizada</span>' : ''}</div><div><b>${escapeHtml(row.title)}</b><small>${escapeHtml(row.page === '/' ? 'Inicio' : row.page)}</small><button class="edit-button" data-edit="${row.id}" data-collection="media">Cambiar imagen ↗</button></div></article>`).join('')}</div>${!filtered.length ? '<div class="empty">No se encontraron imágenes.</div>' : ''}${page.footer}`;
+  return `${heading(titles.media,'Sube tus fotografías y elígelas para las páginas, productos y familias.',button('↑ Subir fotos','upload-media','button primary'))}<div class="media-upload-zone" data-photo-dropzone><span class="upload-symbol" aria-hidden="true">↑</span><div><h2>Sube tus fotografías</h2><p>Elige varias fotos de tu equipo o arrástralas aquí.</p><small>JPG, PNG, WebP o AVIF · Hasta 25 MB por foto.</small></div>${button('Elegir fotos','upload-media','button primary')}</div><p id="media-upload-status" class="photo-upload-status" role="status" aria-live="polite"></p><div class="list-toolbar"><span>${filtered.length} imágenes</span><label class="search"><span>Buscar</span><input id="collection-search" type="search" placeholder="Imagen, producto o página…" value="${escapeHtml(state.query)}"></label></div><div class="media-grid">${page.rows.map(row => `<article class="media-card"><div class="media-image">${zoomButton('media',row.title,`<img src="${escapeHtml(imageUrl(row))}" alt="${escapeHtml(row.title)}" loading="lazy">`,row.id)}${row.file ? '<span class="badge published">Actualizada</span>' : ''}</div><div><b>${escapeHtml(row.title)}</b><small>${escapeHtml(row.page === '/' ? 'Inicio' : row.page)}</small><button class="edit-button" data-edit="${row.id}" data-collection="media">Cambiar imagen ↗</button></div></article>`).join('')}</div>${!filtered.length ? '<div class="empty">No se encontraron imágenes.</div>' : ''}${page.footer}`;
 }
 function render() {
   if (!state.user) return;
@@ -359,7 +405,7 @@ function render() {
   if ($('#overview-sales')) loadOverview($('#overview-sales'));
   $('#main').querySelectorAll('textarea,input,select').forEach(field => field.addEventListener('input', () => { if (field.closest('#texts-form')) { const row=collection('texts').find(row=>row.id===field.name);if(row)setTextDraft(row,field.value); } }));
   const root=$('.visual-editor');
-  if(root)visualEditor=mountVisualEditor(root,{route:state.visualRoute,locale:state.locale,rows:pageRows(view),allTexts:collection('texts'),media:collection('media'),drafts:state.visualDrafts,mediaDrafts:state.visualMediaDrafts,prefs:state.visualPrefs,imageUrl,onText:setTextDraft,onMedia:setMediaDraft,onSave:()=>savePage(pageRows(view).map(row=>[row.id,textValue(row)])),notify});
+  if(root)visualEditor=mountVisualEditor(root,{openPhotos,zoomButton,route:state.visualRoute,locale:state.locale,rows:pageRows(view),allTexts:collection('texts'),media:collection('media'),drafts:state.visualDrafts,mediaDrafts:state.visualMediaDrafts,prefs:state.visualPrefs,imageUrl,onText:setTextDraft,onMedia:setMediaDraft,onSave:()=>savePage(pageRows(view).map(row=>[row.id,textValue(row)])),notify});
   if(state.translating){const editor=root || $('#texts-form');if(editor){editor.inert=true;editor.setAttribute('aria-busy','true');}if(root)root.insertAdjacentHTML('beforebegin','<p class="visual-translation-progress" role="status">Traducción en curso. Preparando el idioma seleccionado para tu revisión…</p>');}
 }
 async function reload() { const data = await request('/api/content'); state.content = data.content; state.hash = data.hash; state.translationHashes = data.translationHashes || {}; }
@@ -377,8 +423,13 @@ async function enter() {
 function field(label, name, value, { type = 'text', rows, required = false, disabled = false, help = '' } = {}) {
   return `<label class="editable-field"><span class="field-heading">${label}<small>EDITABLE</small></span>${rows ? `<textarea name="${name}" rows="${rows}" ${required ? 'required' : ''}>${escapeHtml(value)}</textarea>` : `<input name="${name}" type="${type}" value="${escapeHtml(value)}" ${required ? 'required' : ''} ${disabled ? 'readonly' : ''}>`}${help ? `<small class="field-help">${help}</small>` : ''}</label>`;
 }
-function mediaSelector(path) { return `<section class="photo-selector"><label class="editable-field"><span class="field-heading">Fotografía de portada<small>EDITABLE</small></span><select name="image">${path && !collection('media').some(row=>row.source===path) ? `<option value="${escapeHtml(path)}" selected>Fotografía actual</option>` : ''}${collection('media').map(row => `<option value="${escapeHtml(row.source)}" ${path === row.source ? 'selected' : ''}>${escapeHtml(row.title)}</option>`).join('')}</select></label><img class="editor-preview" id="editor-image-preview" src="${escapeHtml(imageFor(path))}" alt="Vista previa de la fotografía">${button('↑ Subir foto de portada','upload-cover','button primary')}<small class="field-help">Elige una imagen de tu equipo o de la biblioteca. JPG, PNG, WebP o AVIF · Hasta 25 MB por foto.</small></section>`; }
-function galleryOption(row, checked = false) { return `<label><input type="checkbox" name="gallery" value="${escapeHtml(row.source)}" ${checked ? 'checked' : ''}><img src="${escapeHtml(imageUrl(row))}" alt="" loading="lazy"><span>${escapeHtml(row.title)}</span></label>`; }
+function mediaSelector(path) { return `<section class="photo-selector"><label class="editable-field"><span class="field-heading">Fotografía de portada<small>EDITABLE</small></span><select name="image">${path && !collection('media').some(row=>row.source===path) ? `<option value="${escapeHtml(path)}" selected>Fotografía actual</option>` : ''}${collection('media').map(row => `<option value="${escapeHtml(row.source)}" ${path === row.source ? 'selected' : ''}>${escapeHtml(row.title)}</option>`).join('')}</select></label>${zoomButton('cover','Fotografía de portada',`<img class="editor-preview" id="editor-image-preview" src="${escapeHtml(imageFor(path))}" alt="Vista previa de la fotografía">`)}${button('↑ Subir foto de portada','upload-cover','button primary')}<small class="field-help">Elige una imagen de tu equipo o de la biblioteca. JPG, PNG, WebP o AVIF · Hasta 25 MB por foto.</small></section>`; }
+function galleryOption(row, checked = false) {
+  return `<div class="gallery-tile">
+    ${zoomButton('gallery',row.title,`<img src="${escapeHtml(imageUrl(row))}" alt="" loading="lazy">`)}
+    <label><input type="checkbox" name="gallery" value="${escapeHtml(row.source)}" ${checked ? 'checked' : ''}><span>${escapeHtml(row.title)}</span></label>
+  </div>`;
+}
 function pairs(name, values, labels) {
   return `<section class="pair-section" data-pairs="${name}"><h3>${labels[0]}</h3><div class="pair-rows">${values.map(row => pairRow(row,labels)).join('')}</div><button class="button quiet" type="button" data-add-pair="${name}">＋ Añadir fila</button></section>`;
 }
@@ -394,7 +445,7 @@ function edit(name, id = null) {
   $('#editor-title').textContent = name === 'media' ? 'Editar imagen' : row ? p.name || p.title : 'Nueva ficha';
   $('#editor-kind').textContent = ({products:'PRODUCTOS',families:'FAMILIAS DE PRODUCTO',brands:'MARCAS',media:'BIBLIOTECA DE IMÁGENES'})[name];
   let html = '';
-  if (name === 'media') html = `<img class="editor-preview large" src="${escapeHtml(imageUrl(row))}" alt="${escapeHtml(row.title)}">${field('Descripción de la imagen','title',row.title,{ required:true })}<p class="notice">Esta fotografía se utiliza en el sitio. Al cambiarla se actualizarán todos sus usos después de publicar.</p>${button('Elegir una nueva imagen','replace-image','button primary')}<p class="field-help">JPG, PNG, WebP o AVIF · Máximo 25 MB.</p><input name="file" type="hidden" value="${row.file || ''}">`;
+  if (name === 'media') html = `${zoomButton('original',row.title,`<img class="editor-preview large" src="${escapeHtml(imageUrl(row))}" alt="${escapeHtml(row.title)}">`)}${field('Descripción de la imagen','title',row.title,{ required:true })}<p class="notice">Esta fotografía se utiliza en el sitio. Al cambiarla se actualizarán todos sus usos después de publicar.</p>${button('Elegir una nueva imagen','replace-image','button primary')}<p class="field-help">JPG, PNG, WebP o AVIF · Máximo 25 MB.</p><input name="file" type="hidden" value="${row.file || ''}">`;
   else if (name === 'products') {
     html = `<section data-panel="general"><div class="editor-grid">${field('Nombre del producto','name',p.name,{required:true})}${field('Marca','brand',p.brand,{required:true})}${field('Dirección del producto','slug',p.slug,{required:true,disabled:!!row,help:row ? 'Conservamos el enlace actual del producto.' : 'Minúsculas y guiones, por ejemplo: nueva-pistola-sata.'})}<label class="editable-field"><span class="field-heading">Familia<small>EDITABLE</small></span><select name="familySlug">${collection('families').filter(r=>r.status === 'published').map(r=>`<option value="${r.payload.slug}" ${r.payload.slug === p.familySlug ? 'selected' : ''}>${escapeHtml(r.payload.title)}</option>`).join('')}</select></label></div>${field('Resumen · Español','summary',p.summary,{rows:3,required:true})}${field('Descripción · Español','description',p.description,{rows:5,required:true})}<details class="editor-details"><summary>Versión inglesa</summary>${field('Summary · English','summaryEn',p.summaryEn || '',{rows:3})}${field('Description · English','descriptionEn',p.descriptionEn || '',{rows:5})}</details></section>
       <section data-panel="photos">${mediaSelector(p.image)}
@@ -443,13 +494,13 @@ function filterPhotos() {
   const selectedOnly = control.getAttribute('aria-pressed')==='true';
   const cover = $('#editor-form [name=image]').value;
   let count=0, visible=0;
-  for (const option of document.querySelectorAll('.gallery-options label')) {
+  for (const option of document.querySelectorAll('.gallery-tile')) {
     const input = option.querySelector('input');
     const selected = input.checked || input.value===cover;
     option.classList.toggle('cover',input.value===cover);
     input.hidden = input.value===cover;
     if (selected) count++;
-    option.hidden = (selectedOnly && !selected) || !plain(option.textContent).includes(term);
+    option.hidden = (selectedOnly && !selected) || !plain(option.querySelector('label').textContent).includes(term);
     if (!option.hidden) visible++;
   }
   control.textContent = `Seleccionadas (${count})`;
@@ -487,6 +538,8 @@ $('#close-menu').onclick=()=>{setNav(false);$('#mobile-menu').focus();};
 $('#nav-backdrop').onclick=()=>setNav(false);
 window.addEventListener('keydown',event=>{if(event.key==='Escape' && $('#sidebar').classList.contains('open')){setNav(false);$('#mobile-menu').focus();}});
 $('#main').addEventListener('click',event=>{
+  const photo=event.target.closest('[data-enlarge]');
+  if(photo) return showPhoto(photo);
   const layout = event.target.closest('[data-layout]')?.dataset.layout;
   if (layout) {state.layout=layout;render();$(`[data-layout="${layout}"]`).focus({preventScroll:true});return;}
   const editButton=event.target.closest('[data-edit]'); if(editButton)return edit(editButton.dataset.collection,editButton.dataset.edit);
@@ -553,6 +606,8 @@ $('#editor-fields').addEventListener('change',event=>{
 });
 $('#editor').addEventListener('cancel',event=>{event.preventDefault();closeEditor();});
 $('#editor-fields').addEventListener('click',event=>{
+  const photo=event.target.closest('[data-enlarge]');
+  if(photo) return showPhoto(photo);
   if (event.target.closest('.gallery-options .cover')) {event.preventDefault();return;}
   const control = event.target.closest('[data-selected]');
   if (control) {
