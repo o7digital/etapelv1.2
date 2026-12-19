@@ -76,3 +76,11 @@ test('Preview HTTP requires a session, never forwards CMS credentials to the web
   assert.equal((await fetch(base+'/api/preview?page=https://other.example',{headers:{cookie}})).status,400);
   assert.equal(templateRequests,1);
 });
+
+test('Studio cover selectors survive serialization while the site animations are paused',()=>{
+  const html='<div class="hero-slider"><picture class="hero-slide"></picture></div>';
+  const doc=previewDocument({html,route:'/'},'/','https://www.etapel.com');
+  const style=nodes(doc).find(n=>n.tagName==='style').childNodes[0].value;
+  assert.ok(style.includes('.hero-slider>.hero-slide[data-studio-slide]'));
+  assert.ok(!style.includes('&gt;'));
+});

@@ -22,7 +22,13 @@ export function previewDocument(bundle, route, site) {
   walk(document);
   const html = document.childNodes.find(node => node.tagName === 'html');
   const head = html.childNodes.find(node => node.tagName === 'head');
-  const element = (name, attrs, text) => ({ nodeName:name, tagName:name, namespaceURI:'http://www.w3.org/1999/xhtml', attrs:Object.entries(attrs).map(([name,value])=>({name,value})), parentNode:head, childNodes:text === undefined ? [] : [{nodeName:'#text',value:text}] });
+  const element = (name, attrs, text) => {
+    const node = {nodeName:name, tagName:name, namespaceURI:'http://www.w3.org/1999/xhtml',
+      attrs:Object.entries(attrs).map(([name,value])=>({name,value})), parentNode:head, childNodes:[]};
+    // parse5 needs the style parent to serialize CSS combinators as raw text.
+    if (text !== undefined) node.childNodes.push({nodeName:'#text',value:text,parentNode:node});
+    return node;
+  };
   head.childNodes.unshift(element('base', { href:new URL(route, site).href }));
   head.childNodes.push(element('meta', { name:'robots', content:'noindex,nofollow' }));
   head.childNodes.push(element('meta', { name:'etapel-preview-media', content:JSON.stringify(bundle.mediaPaths || {}) }));
