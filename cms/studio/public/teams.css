@@ -60,3 +60,100 @@
   .sales-filters [data-advisor] { max-width:100% }
   .channel-person [data-assign-chat] { padding:6px 8px }
 }
+
+/* Assignments from Inicio */
+.lead-quick { display:flex; gap:10px; align-items:center; flex:1; min-width:0 }
+.lead-quick+.lead-quick { border-top:1px solid #eef0f6 }
+.latest .lead-quick [data-recent] { min-width:0; width:auto; margin-right:0; padding-right:0 }
+.latest .lead-quick [data-distribute] { border:1px solid #dce4ff; background:#f3f6ff; color:#244acb; width:auto; max-width:112px; flex:none; padding:9px 11px; min-height:42px; font-size:12px; font-weight:750; margin:0; border-radius:12px; gap:6px }
+.latest .lead-quick [data-distribute] svg { color:inherit; height:17px; flex:none }
+.latest .lead-quick [data-distribute] span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.latest .lead-quick [data-distribute]:hover { background:var(--blue); color:white }
+.quick-picks { display:grid; gap:6px; font-size:12px }
+.quick-picks>b { color:var(--muted); margin:0 0 3px }
+.quick-picks button { display:flex; justify-content:space-between; align-items:center; text-align:left; font-weight:750; color:var(--ink); font-size:13px; gap:10px; border:1px solid var(--line); background:white; border-radius:12px; padding:9px 14px; overflow-wrap:anywhere }
+.quick-picks small { display:block; color:var(--muted); font-size:11px; margin-top:2px; font-weight:550 }
+.quick-picks button strong { white-space:nowrap; font-size:11px; color:var(--green) }
+.quick-picks button[aria-pressed=true],.quick-picks button:hover { background:#eef4ff; border-color:var(--blue); color:var(--blue) }
+.team-link { font-size:13px; color:var(--blue); font-weight:750 }
+/* Pulse CRM · Teams */
+.team-offer { border-radius:22px; box-shadow:var(--shadow); overflow:hidden; background:white; margin:0 0 22px; border:1px solid #dee4ef }
+.team-offer summary { display:flex; align-items:center; padding:17px 22px; font-size:15px; font-weight:750; color:var(--navy); gap:10px; list-style:none; cursor:pointer }
+.team-offer summary span { margin-left:auto; font-size:13px; color:var(--blue) }
+.team-offer[open] summary span { font-size:0 }
+.team-offer[open] summary span:after { content:"Ocultar tarifas ↑"; font-size:13px }
+.team-offer[open]:has([data-start]) summary { display:none }
+.team-offer summary svg,.offer-benefits svg { width:20px; height:20px; flex:none }
+.offer-grid { display:grid; grid-template-columns:1fr 1fr; border-top:1px solid var(--line) }
+.offer-story,.offer-rates { padding:clamp(26px,3vw,50px); display:flex; flex-direction:column; justify-content:center; align-items:flex-start; min-width:0 }
+.offer-story { position:relative; isolation:isolate; overflow:hidden; background:radial-gradient(ellipse at 100% 120%,#476be4 0%,transparent 66%),linear-gradient(130deg,#101733,#1e357e); color:white }
+.offer-story:after { content:""; position:absolute; z-index:-1; opacity:.5; width:68%; aspect-ratio:1; border-radius:50%; top:-25%; right:-30%; background:repeating-radial-gradient(circle,#9fc8ff55 0 1px,transparent 2px 13px); transform:scaleY(1.35) rotate(30deg) }
+.offer-label { display:flex; align-items:center; gap:10px; font-size:12px; color:#d9e8ff; font-weight:750; letter-spacing:.13em }
+.offer-label i { width:8px; height:8px; border-radius:50%; background:#87f5d8; box-shadow:0 0 0 5px #87f5d81a }
+.offer-story h2 { font-size:clamp(32px,3.25vw,55px); line-height:1.05; margin:25px 0 17px; letter-spacing:-.055em; color:white; max-width:11em }
+.offer-story p { margin:0; font-size:15px; line-height:1.65; color:#d8e2ff; max-width:410px }
+.offer-story strong { color:white }
+.offer-benefits { margin:22px 0 28px; display:grid; gap:12px; font-size:13px; font-weight:600 }
+.offer-benefits span { display:flex; align-items:center; gap:10px }
+.offer-benefits svg { color:#94ffe3 }
+.teams .offer-story .button { color:#112047; background:#92efd9; border:0; font-size:15px; padding:14px 20px; border-radius:13px; gap:15px; min-height:50px }
+.offer-story .button:hover { background:white }
+.offer-story small { color:#d4e5ff; margin-top:12px; font-size:12px }
+.offer-rates { gap:12px; font-variant-numeric:tabular-nums }
+.offer-head { display:flex; align-items:center; justify-content:space-between; width:100%; gap:8px; font-size:13px; color:var(--muted) }
+.offer-head h3 { margin:0; font-size:20px; letter-spacing:-.04em; color:var(--ink) }
+.offer-head small { font-weight:700; font-size:12px }
+.offer-head output { font-size:clamp(40px,3.7vw,62px); font-weight:800; line-height:1.1; color:var(--navy); letter-spacing:-.06em }
+.offer-head label { display:flex; align-items:center; gap:10px; font-size:13px; font-weight:700; color:var(--ink) }
+.offer-head select { width:72px; border-radius:12px; border:1px solid #cbd6ee; padding:9px 10px; font-size:17px; color:var(--blue); font-weight:800; min-height:44px }
+.offer-head b { color:var(--green); font-size:12px; text-align:right }
+.offer-rates table { width:100%; border-collapse:separate; border-spacing:0 3px; font-size:14px; margin-top:10px; color:var(--ink) }
+.offer-rates :is(th,td) { padding:12px; text-align:right; border:0 }
+.offer-rates th:first-child { text-align:left; border-radius:10px 0 0 10px }
+.offer-rates td:last-child { border-radius:0 10px 10px 0 }
+.offer-rates thead th { font-size:12px; color:var(--muted); padding:4px 12px }
+.offer-rates tbody tr { background:#f6f8fc }
+.offer-rates tbody .tier-chosen { color:#075744; background:#dcf8ed; font-weight:800 }
+.offer-rates p { margin:0; font-size:12px; line-height:1.6; color:var(--muted) }
+.offer-rates [data-pay] { width:100% }
+@media(max-width:1220px){
+  .lead-quick time { display:none }
+  .offer-rates :is(th,td),.offer-rates thead th { padding:10px 7px }
+}
+@media(max-width:1080px){
+  .offer-grid { grid-template-columns:1fr }
+  .offer-story h2 { margin:18px 0 12px }
+  .offer-benefits { margin:16px 0 20px }
+}
+@media(max-width:760px){
+  .offer-story,.offer-rates { padding:24px 19px }
+  .offer-rates table { font-size:12px; margin-top:0 }
+  .offer-rates :is(th,td),.offer-rates thead th { padding:11px 5px }
+  .offer-rates thead th { font-size:10px }
+  .offer-head { font-size:12px }
+  .offer-head output { font-size:36px }
+  .offer-head label { flex-direction:column; gap:3px; font-size:11px }
+  .offer-head select { min-height:40px; font-size:16px; padding:6px }
+  .teams .offer-story .button { width:100%; padding:12px 8px; font-size:14px; gap:8px }
+  .offer-story p { font-size:14px }
+  .offer-story small { align-self:center }
+  .latest .lead-quick [data-distribute] { min-height:44px; padding:10px; max-width:90px }
+  .sales-pulse header { flex-wrap:wrap; gap:6px }
+  .sales-pulse header .button { min-height:42px; padding:7px 10px; font-size:12px }
+  .team-offer summary { font-size:13px; padding:16px; gap:5px }
+  .team-offer summary span,.team-offer[open] summary span:after { font-size:11px }
+}
+
+.offer-rates th { letter-spacing:normal; background:transparent; text-transform:none }
+.offer-rates tbody th { font-size:inherit; font-weight:700; color:inherit }
+.welcome-actions { flex-wrap:wrap; row-gap:10px }
+.welcome-actions .assign-dashboard { background:#99f1db; border:0; color:#0f2543 }
+.welcome-actions .assign-dashboard:hover { background:white }
+.teams.is-offer .page-heading { position:relative; padding-right:50px }
+.teams.is-offer .sales-actions { position:absolute; right:0; top:4px; width:auto }
+@media(max-width:760px){
+  .welcome-actions:has(.assign-dashboard) { gap:10px 14px }
+  .welcome-actions .assign-dashboard { min-height:42px; font-size:13px; padding:8px 12px }
+  .offer-rates table { min-width:0 }
+  .offer-rates th { white-space:normal }
+}

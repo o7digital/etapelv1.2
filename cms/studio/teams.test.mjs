@@ -53,7 +53,13 @@ test('Only managers can create advisors or assign leads. Renaming and pausing pr
     return send(Object.assign(rows.find(m=>m.id===path.split('/').at(-1)),input));
   });
   await new Promise(resolve=>directus.listen(0,'127.0.0.1',resolve));
-  const server=createStudioServer({cms:'http://127.0.0.1:'+directus.address().port,secret:'x'.repeat(45),secure:false,teamsMode:'preview',
+  let locked=true,checkoutSeats;
+  const billing={
+    current:async()=>({mode:locked?'available':'trial',locked,limit:15}),
+    start:async user=>{assert.equal(user,'manager');locked=false;return {mode:'trial'};},
+    checkout:async(user,seats,active)=>{assert.equal(user,'manager');assert.equal(active,1);checkoutSeats=seats;return {url:'https://checkout.stripe.com/mock'};}
+  };
+  const server=createStudioServer({billing,cms:'http://127.0.0.1:'+directus.address().port,secret:'x'.repeat(45),secure:false,teamsMode:'trial',
     olivia:async()=>[{id:'chat',name:'Álex',email:'a@example.org',messages:[]}],formspree:async()=>({items:[],status:'pending'})});
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   t.after(()=>{server.closeAllConnections();server.close();directus.closeAllConnections();directus.close();});
@@ -64,19 +70,35 @@ test('Only managers can create advisors or assign leads. Renaming and pausing pr
   const roster='sales/team';
   assert.equal((await call(roster,'POST',profile)).status,403);
   assert.equal((await (await call('session')).json()).teams,false);
+  const start=roster+'/trial',checkout=roster+'/checkout';
+  assert.equal((await call(start,'POST',{confirm:true})).status,403);
+  assert.equal((await call(checkout,'POST',{confirm:true,seats:15})).status,403);
   manager=true;
+  assert.equal((await call(roster,'POST',profile)).status,403);
+  assert.equal((await call(start,'POST',{confirm:true},'https://other.example')).status,403);
+  assert.equal((await call(start,'POST',{confirm:false})).status,400);
+  assert.equal((await call(start,'POST',{confirm:true,days:365})).status,400);
+  assert.equal((await call(start,'POST',{confirm:true})).status,200);
   assert.equal((await call(roster,'POST',profile,'https://other.example')).status,403);
   assert.equal((await call(roster,'POST',{...profile,role:'admin'})).status,400);
   assert.equal((await call(roster,'POST',{...profile,email:'bad'})).status,400);
   const duplicate=await Promise.all([call(roster,'POST',profile),call(roster,'POST',profile)]);
   assert.deepEqual(duplicate.map(r=>r.status).sort(),[200,409]);
   assert.equal(members.length,1);
+  assert.equal((await call(checkout,'POST',{confirm:true,seats:15,amount:1})).status,400);
+  assert.equal(checkoutSeats,undefined);
+  assert.equal((await call(checkout,'POST',{confirm:true,seats:15})).status,200);
+  assert.equal(checkoutSeats,15);
   const {id}=members[0];
   const read=async()=> (await (await call('sales')).json()).leads[0];
   const lead=await read(),path='sales/'+lead.id;
   const request={advisor_id:id,owner:'Spoofed',revision:0,notes:'Llamar',next_contact:'',stage:'proposal'};
   assert.equal((await call(path,'PATCH',request)).status,200);
   assert.equal((await read()).owner,'Ana Salas');
+  locked=true;
+  assert.equal((await call(path,'PATCH',{...request,revision:1,advisor_id:''})).status,403);
+  assert.equal((await read()).owner,'Ana Salas');
+  locked=false;
   const edit={...profile,revision:1,name:'Ana García',active:false};
   assert.equal((await call(roster+'/'+id,'PATCH',edit)).status,200);
   assert.equal((await call(roster+'/'+id,'PATCH',edit)).status,409);

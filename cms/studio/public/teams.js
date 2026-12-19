@@ -1,4 +1,8 @@
+import { offer, refreshQuote, confirmPlan, statusLabel, description } from './team-offer.js';
+
 export function advisorField(team,lead,h,preselect) {
+  if (team.locked) return `<label>Responsable<select name="advisor_id" disabled><option>${h(lead.owner||'Sin asignar')}</option></select></label>
+    <a class="team-link" href="#teams">Ver plan Teams →</a>`;
   const assigned=preselect ?? lead.advisor_id;
   return `<label>Responsable<select name="advisor_id" aria-label="Responsable">
     <option value="">Sin asignar</option>
@@ -9,16 +13,24 @@ export function advisorField(team,lead,h,preselect) {
 }
 
 export function assignLead(parent,{team,leads,advisor,request,notify,h,icon,done,fromChat=false}) {
+  if (team.locked || !team.members.some(m=>m.active)) {
+    location.hash='teams';
+    notify(team.locked?'Consulta el plan para activar las asignaciones.':'Agrega un asesor disponible para empezar.');
+    return;
+  }
   const modal=document.createElement('dialog');
   modal.className='team-modal';
   modal.setAttribute('aria-label','Asignar lead');
   const $=selector=>modal.querySelector(selector);
   modal.innerHTML=`<form>
     <header><h2>Asignar lead</h2><button class="icon-button" type="button" data-cancel aria-label="Cerrar">${icon('close')}</button></header>
-    <label>${fromChat?'Conversación':'Lead'}<select name="lead" ${fromChat?'disabled':''}>
+    <label>${fromChat?'Conversación':'Lead'}<select name="lead" ${fromChat||leads.length===1?'disabled':''}>
       ${leads.map(row=>`<option value="${h(row.id)}">${h(row.name)} · ${h(row.owner||'Sin asignar')}</option>`).join('')}
     </select></label>
     <div data-responsible></div>
+    <div class="quick-picks"><b>Menos leads abiertos</b>
+    ${team.members.filter(m=>m.active).sort((a,b)=>(a.open||0)-(b.open||0)).slice(0,3).map(m=>`<button type="button" data-pick="${h(m.id)}">
+      <span>${h(m.name)}<small>${h(m.area||'Sin zona')}</small></span><strong>${m.open||0} en curso</strong></button>`).join('')}</div>
     <p>${fromChat?'Se guardará el seguimiento en CRM. Olivia conserva su estado actual.':'La asignación se aplica al contacto y a sus conversaciones.'}</p>
     <p class="error" role="alert"></p>
     <footer><button class="button quiet" type="button" data-cancel>Cancelar</button>
@@ -29,6 +41,12 @@ export function assignLead(parent,{team,leads,advisor,request,notify,h,icon,done
   function select() {
     selected=leads.find(row=>row.id===$('[name=lead]').value);
     $('[data-responsible]').innerHTML=advisorField(team,selected,h,advisor);
+    $('[name=advisor_id]').onchange=highlight;
+    highlight();
+  }
+  function highlight(){
+    for (const button of modal.querySelectorAll('[data-pick]'))
+      button.setAttribute('aria-pressed',String(button.dataset.pick===$('[name=advisor_id]').value));
   }
   select();
   $('[name=lead]').onchange=select;
@@ -36,6 +54,11 @@ export function assignLead(parent,{team,leads,advisor,request,notify,h,icon,done
   modal.onclose=()=>modal.remove();
   modal.onclick=event=>{
     event.stopPropagation();
+    const pick=event.target.closest('[data-pick]');
+    if (pick && !saving) {
+      $('[name=advisor_id]').value=pick.dataset.pick;
+      highlight();
+    }
     if (event.target.closest('[data-cancel]') && !saving) modal.close();
   };
   $('form').onsubmit=async event=>{
@@ -52,6 +75,12 @@ export function assignLead(parent,{team,leads,advisor,request,notify,h,icon,done
     try {
       const values=await request('/api/sales/'+id,{method:'PATCH',body:JSON.stringify({advisor_id,revision,stage,owner,notes,next_contact})});
       if (!modal.isConnected) return;
+      if (values.advisor_id!==selected.advisor_id && !['won','lost'].includes(selected.stage)) {
+        for (const m of team.members) {
+          if (m.id===selected.advisor_id) m.open=Math.max(0,(m.open||0)-1);
+          if (m.id===values.advisor_id) m.open=(m.open||0)+1;
+        }
+      }
       Object.assign(selected,values,{isLead:true});
       modal.close();
       done?.(selected);
@@ -82,17 +111,21 @@ export function mountTeam(parent,{request,notify,h,icon}) {
   const opened=lead=>!['won','lost'].includes(lead.stage);
   function draw() {
     const count=team.members.filter(m=>m.active).length, unassigned=leads.filter(row=>!row.owner && opened(row));
-    $('[data-new]').disabled=count>=team.limit;
-    $('[data-assign]').disabled=!leads.length || !count;
-    const status=team.mode==='active' ? 'Activo' : 'En preparación';
-    $('[data-roster]').innerHTML=`<article class="team-summary">
-      <div><div class="team-plan">${icon('teams')} Teams <span>${status}</span></div>
-      <p>${team.mode==='active' ? `${team.monthlyMXN.toLocaleString('es-MX')} MXN al mes por el equipo` : 'Configura al equipo y asigna leads sin activar ningún cobro.'}</p></div>
+    for (const m of team.members) m.open=leads.filter(l=>l.advisor_id===m.id && opened(l)).length;
+    $('[data-new]').disabled=team.locked || count>=team.limit;
+    $('[data-assign]').disabled=team.locked || !leads.length || !count;
+    $('.sales-actions [data-new]').hidden=$('.sales-actions [data-assign]').hidden=!!team.locked;
+    const fresh=team.mode==='available';
+    root.classList.toggle('is-offer',fresh);
+    $('[data-roster]').innerHTML=`${fresh?'':`<article class="team-summary">
+      <div><div class="team-plan">${icon('teams')} Teams <span>${statusLabel(team)}</span></div>
+      <p>${description(team)}</p></div>
       <div class="team-places"><strong>${count} / ${team.limit}</strong> asesores activos
       <div aria-hidden="true">${Array.from({length:team.limit},(_,i)=>`<i class="${i<count?'filled':''}"></i>`).join('')}</div></div>
       <div class="team-remaining"><strong>${unassigned.length}</strong> leads abiertos sin asignar</div>
-    </article>
-    <div class="panel team-list"><header><h2>Mi equipo</h2><span>${team.members.length} ${team.members.length===1?'asesor':'asesores'}</span></header>
+    </article>`}
+    ${offer(team,count,unassigned.length,icon)}
+    <div class="panel team-list" ${team.locked&&!team.members.length?'hidden':''}><header><h2>Mi equipo</h2><span>${team.members.length} ${team.members.length===1?'asesor':'asesores'}</span></header>
       ${team.members.length?team.members.map((m,i)=>{
         const assigned=leads.filter(lead=>lead.advisor_id===m.id);
         return `<article class="team-row">
@@ -102,13 +135,34 @@ export function mountTeam(parent,{request,notify,h,icon}) {
           <span class="sales-tag ${m.active?'tone-won':'tone-proposal'}">${m.active?'Disponible':'En pausa'}</span>
           <div class="team-count"><b>${assigned.filter(opened).length} en proceso</b><small>${assigned.length} en total</small></div>
           <div class="team-buttons">
-            <button class="button quiet" data-assign="${h(m.id)}" ${!m.active || !leads.length?'disabled':''}>Asignar lead</button>
-            <button class="icon-button" aria-label="Editar a ${h(m.name)}" data-member="${h(m.id)}">${icon('edit')}</button>
+            <button class="button quiet" data-assign="${h(m.id)}" ${team.locked || !m.active || !leads.length?'disabled':''}>Asignar lead</button>
+            <button class="icon-button" aria-label="Editar a ${h(m.name)}" data-member="${h(m.id)}" ${team.locked?'disabled':''}>${icon('edit')}</button>
           </div></article>`;
       }).join(''):`<div class="team-empty"><span>${icon('teams')}</span><h2>Agrega a tu primer asesor</h2>
         <p>Guarda su nombre, correo y zona para asignarle leads desde el CRM, Inbox u Olivia.</p>
         <button class="button primary" data-new>${icon('plus')} Nuevo asesor</button></div>`}
     </div>`;
+    refreshQuote(root);
+  }
+  async function submitPlan(trial,count) {
+    if (saving) return;
+    saving=true;
+    editor.inert=true;
+    try {
+      const result=await request('/api/sales/team/'+(trial?'trial':'checkout'),{
+        method:'POST',body:JSON.stringify(trial?{confirm:true}:{confirm:true,seats:count})
+      });
+      if (!root.isConnected) return;
+      if (!trial) {
+        if (new URL(result.url).origin!=='https://checkout.stripe.com') throw Error('El enlace de pago no es válido.');
+        location.assign(result.url);
+        return;
+      }
+      editor.close();
+      await load();
+      if (team.mode==='trial') notify('Prueba activada. Ya puedes agregar a tu equipo.');
+    } catch(error) {editor.querySelector('.error').textContent=error.message;}
+    finally {saving=false;editor.inert=false;}
   }
   async function load(){
     $('[data-refresh]').disabled=true;
@@ -172,6 +226,10 @@ export function mountTeam(parent,{request,notify,h,icon}) {
     if(!button || saving) return;
     const data=button.dataset;
     if ('refresh' in data) return load();
+    if ('start' in data || 'pay' in data) {
+      dirty=false;
+      return confirmPlan(editor,'start' in data,Number($('[data-seats]').value),icon,submitPlan);
+    }
     if ('new' in data) return edit();
     if ('close' in data) return close();
     if ('member' in data) return edit(team.members.find(m=>m.id===data.member));

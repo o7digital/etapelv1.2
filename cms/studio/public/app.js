@@ -1,3 +1,4 @@
+import { assignLead } from './teams.js';
 import { createPhotoViewer } from './photo-viewer.js';
 import { visualEditorMarkup, mountVisualEditor } from './visual-editor.js';
 import { mountSales, salesOverview } from './sales.js';
@@ -298,6 +299,7 @@ function overview() {
     <div class="welcome-copy"><div class="overline">${icon('calendar')} ${escapeHtml($('#today').textContent)}</div>
     <h1>Hola, ${greetingName}<span>.</span></h1>
     <div class="welcome-actions">
+      ${state.user.teams?`<button class="button assign-dashboard" hidden data-all-leads>${icon('teams')} <span></span></button>`:''}
       ${state.user.sales ? `<a class="button white" href="#inbox">${icon('inbox')} Abrir Inbox</a><a href="#crm">Ver CRM ${icon('forward')}</a>` :
       `<a class="button white" href="#home">${icon('edit')} Editar inicio</a><a href="#catalog">Ver productos ${icon('forward')}</a>`}
     </div></div>
@@ -316,7 +318,26 @@ async function loadOverview(node) {
     if (!node.isConnected) return;
     const {html, recent} = salesOverview(data,escapeHtml,icon);
     node.innerHTML = html;
+    const all=$('[data-all-leads]');
+    if (all && data.team) {
+      const leads=data.leads.filter(l=>l.isLead && !['won','lost'].includes(l.stage))
+        .sort((a,b)=>Number(Boolean(a.owner))-Number(Boolean(b.owner)));
+      const pending=leads.filter(l=>!l.owner).length;
+      all.hidden=false;
+      all.querySelector('span').textContent=data.team.locked?'Ver Teams':leads.length?'Asignar leads'+(pending?' · '+pending:''):'Mi equipo';
+      all.onclick=()=>{
+        if (data.team.locked || !leads.length) {location.hash='teams';return;}
+        assignLead(node,{team:data.team,leads,request,notify,h:escapeHtml,icon,done:()=>loadOverview(node)});
+      };
+    }
     node.onclick = event => {
+      const pick=event.target.closest('[data-distribute]');
+      if (pick && data.team) {
+        const item=recent[Number(pick.dataset.distribute)];
+        const lead=data.leads.find(l=>l.id===item.lead.id);
+        if (lead) assignLead(node,{team:data.team,leads:[lead],request,notify,h:escapeHtml,icon,done:()=>loadOverview(node)});
+        return;
+      }
       const row = event.target.closest('[data-recent]');
       if (row) {requestedThread = recent[Number(row.dataset.recent)];location.hash='inbox';}
     };

@@ -63,8 +63,9 @@ export function salesOverview(data,h,icon,now=new Date()) {
       ${volumeChart(inbox,now)}
     </article>
     <article class="panel latest"><header><h2>Últimas solicitudes</h2><a href="#inbox">Ver todas ${icon('forward')}</a></header>
-      ${recent.map(({event,lead},i)=>`<button data-recent="${i}">${portrait(lead,h,icon)}
-        <span><b>${h(lead.name)}</b><small>${h(event.subject)}</small></span><time>${stamp(event.at)}</time>${icon('right')}</button>`).join('') || '<p class="empty">Aún no hay solicitudes.</p>'}
+      ${recent.map(({event,lead},i)=>`<div class="lead-quick"><button data-recent="${i}">${portrait(lead,h,icon)}
+        <span><b>${h(lead.name)}</b><small>${h(event.subject)}</small></span><time>${stamp(event.at)}</time>${!data.team?icon('right'):''}</button>
+        ${data.team?`<button data-distribute="${i}" aria-label="${lead.owner?'Reasignar':'Asignar'} a ${h(lead.name)}" title="${h(lead.owner||'Asignar lead')}">${icon('teams')}<span>${h(lead.owner?.split(' ')[0]||'Asignar')}</span></button>`:''}</div>`).join('') || '<p class="empty">Aún no hay solicitudes.</p>'}
     </article></div>`;
   return {html,recent:recent.map(({lead,event})=>({lead:{id:lead.id},event:{at:event.at,source:event.source}}))};
 }
@@ -91,6 +92,7 @@ export function mountSales(main,view,{request,notify,escapeHtml:h,icon,requested
     <div><h1>${labels[view]}</h1><p class="sales-summary" aria-live="polite"></p></div>
     <div class="sales-actions"><span data-pending hidden title="El historial de Formspree aún no está conectado.">Formspree pendiente</span>
       <button class="button quiet" aria-label="Actualizar" title="Actualizar" data-refresh>${icon('refresh')}</button>
+      ${view==='crm' && teams ? `<a class="button quiet plan-link" href="#teams">${icon('teams')} Plan Teams</a>`:''}
       <button class="button dark" data-crm hidden>${icon('crm')} o7 PulseCRM ${icon('arrow')}</button></div>
     </header>
     <div class="sales-status" role="status"></div>
@@ -108,7 +110,8 @@ export function mountSales(main,view,{request,notify,escapeHtml:h,icon,requested
     <dialog class="sales-pulse" aria-labelledby="pulse-title">
       <header><b id="pulse-title">o7 PulseCRM</b>
         <a class="button quiet" target="_blank" rel="noopener noreferrer">Abrir en otra pestaña ${icon('arrow')}</a>
-        <button class="icon-button" aria-label="Cerrar PulseCRM" data-pulse-close>×</button>
+        ${teams?'<a class="button primary plan-link" href="#teams">Plan Teams</a>':''}
+        <button class="icon-button" aria-label="Cerrar PulseCRM"  data-pulse-close>×</button>
       </header>
     </dialog>`;
   const dialog = $('dialog'), results = $('.sales-results');

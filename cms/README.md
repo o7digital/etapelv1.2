@@ -122,7 +122,18 @@ Le mode `preview` permet à la responsable de créer des fiches de vendeurs et d
 
 L’installation se fait dans le projet Railway `etapel-cms` avec `railway variables --service directus --json | TEAM_MANAGER_ID=UUID_DE_LA_RESPONSABLE node cms/provision-teams.mjs`. Le script ajoute la collection privée `etapel_advisors`, le champ optionnel `advisor_id` du suivi et la politique de gestion au compte commercial choisi. Les anciens noms saisis à la main sont conservés jusqu’à la première réattribution. Seuls les titulaires des droits de gestion et de vente voient l’annuaire dans Studio.
 
-Sur le service `studio`, laisser `STUDIO_TEAMS_MODE` absent pour masquer le module ou utiliser `preview` pour préparer les affectations. Après accord sur le tarif, le mode `active` avec `STUDIO_TEAMS_PRICE_MXN` en pesos entiers positifs affiche le statut commercial et le montant mensuel du forfait. Sans montant valide, le statut reste « En preparación ». La facturation et les accès vendeurs individuels sont indépendants de cet affichage.
+Le mode `STUDIO_TEAMS_MODE=trial` concerne uniquement le service Railway `studio` d’Étapel. Créer un rôle PostgreSQL dédié `etapel_teams_app` sans privilèges d’administration, appliquer `cms/studio/teams.sql` dans la base Étapel, puis fournir son URL interne au service via `STUDIO_TEAMS_DB`. Le premier démarrage confirmé enregistre un horodatage unique par entreprise. L’essai dure 15 jours consécutifs sans carte. Le rôle applicatif ne peut ni modifier ni supprimer la date. Les fiches restent consultables après expiration. Un profil de vendeur ne crée pas de compte de connexion. Les modes historiques `preview` et `active` restent réservés aux déploiements antérieurs.
+
+Dans Studio, la page Teams se trouve sous « Asesores · Teams » et dans le CRM intégré. Les responsables peuvent affecter un contact depuis « Resumen », la fiche CRM ou Olivia. Les tranches mensuelles de `public/team-pricing.js` sont appliquées à toutes les places. Le compte de gestion est inclus.
+
+#### Paiement Teams après l’essai
+
+Le paiement reste désactivé sans la configuration complète. Confirmer le rattachement entre l’entreprise Pulse et le client Stripe, le traitement fiscal et la procédure de résiliation. Ne pas réutiliser le plan Pulse Team en dollars. Dans un environnement de test, vérifier les quatre prix mensuels récurrents MXN, les événements, le paiement réussi, l’échec et l’annulation. Le service de production refuse les clés de test.
+
+- Renseigner `TEAMS_PULSE_TENANT`, `TEAMS_STRIPE_CUSTOMER`, `TEAMS_STRIPE_MODE`, `TEAMS_STRIPE_KEY` et `TEAMS_STRIPE_WEBHOOK` côté serveur uniquement. Définir `TEAMS_PRICE_99`, `TEAMS_PRICE_89`, `TEAMS_PRICE_84` et `TEAMS_PRICE_79` avec quatre prix distincts par place, en pesos. Utiliser des identifiants du même environnement.
+- Le point de réception `POST /api/teams/stripe` vérifie la signature avant d’enregistrer les identifiants d’événements. Activer les événements de session Checkout, de facture et d’abonnement. Le serveur revérifie l’abonnement et sa facture auprès de Stripe à chaque contrôle après expiration. Un retour du navigateur ne donne aucun droit.
+- Cette intégration locale ne modifie pas les autres abonnements ni la facturation du serveur Pulse partagé. La branche `studio-railway` exclut les déploiements Git automatiques Vercel. Publier uniquement le service Railway `studio`.
+
 
 ### Connexions
 

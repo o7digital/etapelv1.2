@@ -1,3 +1,4 @@
+import { teamBilling } from './team-billing.mjs';
 import http from 'node:http';
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -18,6 +19,12 @@ export function createStudioServer(options = {}) {
   const translateChat = chatTranslator({key:config.translationKey,model:config.translationModel,endpoint:config.translationEndpoint});
   const formspree = options.formspree || formspreeReader(process.env.FORMSPREE_READ_KEY);
   const plan = teamsPlan(options.teamsMode ?? process.env.STUDIO_TEAMS_MODE, options.teamsPrice ?? process.env.STUDIO_TEAMS_PRICE_MXN);
+  const billing=plan?.mode==='available' ? options.billing || teamBilling() : null;
+  async function currentPlan() {
+    if (!billing) return plan;
+    try { return await billing.current(); }
+    catch { return {...plan,mode:'unavailable'}; }
+  }
   const crm = crmLink(process.env.STUDIO_CRM_URL);
   const encryptionKey = createHash('sha256').update(config.secret).digest();
   const attempts = new Map();
@@ -91,15 +98,20 @@ export function createStudioServer(options = {}) {
     return Object.fromEntries(await Promise.all(collections.map(async name => [name, await all(name, token)])));
   }
   async function salesSnapshot(token,manager) {
-    const [chats, web, forms, tracking, advisors] = await Promise.all([
+    const [chats, web, forms, tracking, advisors, access] = await Promise.all([
       olivia().catch(() => null), all('etapel_submissions',token), formspree(), all('etapel_followups',token),
-      manager ? all('etapel_advisors',token) : null
+      manager ? all('etapel_advisors',token) : null, manager ? currentPlan() : null
     ]);
-    const team = advisors && directory(plan,advisors);
+    const team = advisors && directory(access,advisors);
     const leads = salesData(chats || [],web,forms.items,tracking);
     if (team) {
       const names = new Map(team.members.map(member=>[member.id,member.name]));
-      for (const lead of leads) lead.owner = names.get(lead.advisor_id) || lead.owner;
+      const open=new Map();
+      for (const lead of leads) {
+        lead.owner = names.get(lead.advisor_id) || lead.owner;
+        if (lead.advisor_id && !['won','lost'].includes(lead.stage)) open.set(lead.advisor_id,(open.get(lead.advisor_id)||0)+1);
+      }
+      for (const member of team.members) member.open=open.get(member.id)||0;
     }
     return {leads, team, olivia:chats !== null, formspree:forms.status, crm };
   }
@@ -109,6 +121,10 @@ export function createStudioServer(options = {}) {
     res.setHeader('Content-Security-Policy', `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data: ${new URL(config.site).origin}; connect-src 'self'; frame-src 'self' https://crm.o7digitalgroup.com; frame-ancestors 'none'; form-action 'self'; base-uri 'none'`);
     if (path === '/health' && req.method === 'GET') return send(res, { ok: true });
     if (path === '/api/config' && req.method === 'GET') return send(res, { site: config.site, publishReady: Boolean(config.hook), translationReady:Boolean(config.translationKey) });
+    if (billing && path==='/api/teams/stripe' && req.method==='POST') {
+      await billing.webhook(await bytes(req,1048576),req.headers['stripe-signature']);
+      return send(res,{received:true});
+    }
     if (path.startsWith('/api/')) {
       if (!['GET', 'POST', 'PATCH'].includes(req.method)) throw new StudioError(405, 'Método no permitido.');
       if (req.method !== 'GET' && req.headers.origin !== (config.origin || `http://${req.headers.host}`)) throw new StudioError(403, 'Origen de solicitud no permitido.');
@@ -133,16 +149,32 @@ export function createStudioServer(options = {}) {
         const manager=Boolean(plan && managesTeam(permissions));
         if (!salesAccess(permissions)) throw new StudioError(403,'Tu cuenta no tiene acceso a los leads.');
         if (path === '/api/sales' && req.method === 'GET') return send(res,await salesSnapshot(s.access,manager));
+        if (['/api/sales/team/trial','/api/sales/team/checkout'].includes(path) && req.method==='POST') {
+          if (!manager || !billing) throw new StudioError(403,'Solo los responsables de Teams pueden gestionar el plan.');
+          const input=await body(req);
+          if (path.endsWith('/trial')) {
+            if (input?.confirm!==true || Object.keys(input).length!==1) throw new StudioError(400,'Confirma el inicio de la prueba.');
+            return writes(async()=>send(res,await billing.start(s.user.id)));
+          }
+          if (input?.confirm!==true || !Number.isInteger(input.seats) || Object.keys(input).length!==2)
+            throw new StudioError(400,'Confirma las plazas antes de pagar.');
+          return writes(async()=>{
+            const members=await all('etapel_advisors',s.access);
+            return send(res,await billing.checkout(s.user.id,input.seats,members.filter(m=>m.slot).length));
+          });
+        }
         const member=path.match(/^\/api\/sales\/team\/([a-f0-9-]{36})$/)?.[1];
         if ((path==='/api/sales/team' && req.method==='POST') || (member && req.method==='PATCH')) {
           if (!manager) throw new StudioError(403,'No tienes permiso para administrar el equipo.');
           const input=await body(req);
           return writes(async()=>{
+            const access=await currentPlan();
+            if (access.locked) throw new StudioError(403,'Activa Teams antes de modificar el equipo.');
             const rows=await all('etapel_advisors',s.access);
-            const values=advisorChange(input,member,rows);
+            const values=advisorChange(input,member,rows,access.limit);
             const route='/items/etapel_advisors'+(member?'/'+member:'');
             const saved=await api(route,s.access,member?'PATCH':'POST',values);
-            return send(res,directory(plan,[...rows.filter(row=>row.id!==member),saved]));
+            return send(res,directory(access,[...rows.filter(row=>row.id!==member),saved]));
           });
         }
         if (path === '/api/sales/olivia' && req.method === 'GET')
@@ -304,6 +336,7 @@ export function createStudioServer(options = {}) {
       '/photo-viewer.js':['photo-viewer.js','text/javascript'], '/photo-viewer.css':['photo-viewer.css','text/css'],
       '/channel-languages.js':['channel-languages.js','text/javascript'],
       '/channel.js':['channel.js','text/javascript'], '/channel.css':['channel.css','text/css'],
+      '/team-pricing.js':['team-pricing.js','text/javascript'], '/team-offer.js':['team-offer.js','text/javascript'],
       '/teams.js':['teams.js','text/javascript'], '/teams.css':['teams.css','text/css'],
       '/sales.js':['sales.js','text/javascript'], '/stages.js':['stages.js','text/javascript'], '/sales.css':['sales.css','text/css'],
       '/': ['index.html', 'text/html'], '/app.js': ['app.js','text/javascript'], '/language-routes.js': ['language-routes.js','text/javascript'], '/visual-editor.js': ['visual-editor.js','text/javascript'], '/visual-editor.css': ['visual-editor.css','text/css'], '/style.css': ['style.css','text/css'], '/logo.svg': ['logo.svg','image/svg+xml'], '/workshop.webp': ['workshop.webp','image/webp'], '/fonts/manrope-studio-wght.ttf': ['fonts/manrope-studio-wght.ttf','font/ttf'], '/fonts/italiana.ttf': ['fonts/italiana.ttf','font/ttf'], ...Object.fromEntries(['painting','precision','jet-x'].map(name=>[`/assets/${name}.webp`,[`assets/${name}.webp`,'image/webp']])) };
