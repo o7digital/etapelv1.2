@@ -63,7 +63,7 @@ const ribbons = `<svg viewBox="0 0 720 340" preserveAspectRatio="none" aria-hidd
   ${Array.from({length:34},(_,i)=>`<path d="M-10 ${320+i*3} C280 ${340-i*6} 260 ${-60+i*11} 740 ${18+i*5}"/>`).join('')}
 </svg>`;
 document.querySelectorAll('[data-icon]').forEach(node=>node.innerHTML=icon(node.dataset.icon));
-$('.ribbons').innerHTML = ribbons;
+document.querySelectorAll('.login-visual .ribbons, .sidebar-ribbon').forEach(node=>node.innerHTML=ribbons);
 
 function renderNavigation(view,inSales) {
   const link = ([key,name]) => `<a href="#${key}" ${key===view ? 'aria-current="page"' : ''}>${icon(key)}${name}</a>`;
@@ -76,7 +76,19 @@ function renderNavigation(view,inSales) {
     ${link(['catalog','Productos'])}${link(['media','Imágenes'])}
     ${group('families','Catálogo',[['families','Familias'],['brands','Marcas'],['catalog-pages','Páginas del catálogo']])}
     ${group('web','Sitio web',[...pages,['shared','Navegación y pie']])}`;
+  revealInMenu($('#navigation [aria-current]'));
 }
+function revealInMenu(item) {
+  const nav = $('#navigation');
+  if (!item || nav.scrollHeight<=nav.clientHeight) return;
+  const bounds=nav.getBoundingClientRect(), rect=item.getBoundingClientRect();
+  if (rect.top<bounds.top || rect.height>bounds.height) nav.scrollTop+=rect.top-bounds.top-6;
+  else if (rect.bottom>bounds.bottom) nav.scrollTop+=rect.bottom-bounds.bottom+6;
+}
+$('#navigation').addEventListener('click',event=>{
+  const group=event.target.closest('summary')?.parentElement;
+  if(group) requestAnimationFrame(()=>{if(group.open) revealInMenu(group);});
+});
 const finder = $('#finder'), lookup = $('#finder input');
 function findResults() {
   const term = plain(lookup.value);
@@ -462,8 +474,16 @@ $('#logout').addEventListener('click',async()=>{if(state.uploading){notify('Espe
 window.addEventListener('beforeunload',event=>{if(hasUnsaved()){event.preventDefault();event.returnValue='';}});
 window.addEventListener('hashchange',()=>{if(state.translating || state.saving || state.uploading){history.replaceState(null,'','#'+state.lastView);notify(state.uploading ? 'Espera a que terminen de subir las fotografías.' : 'La traducción sigue en curso. Espera a que termine.');return;}if((state.dirty || sales?.dirty) && !confirm('Hay cambios sin guardar. ¿Quieres cambiar de sección?')){history.replaceState(null,'','#'+state.lastView);return;}clearPageDrafts();state.translationError='';state.query='';state.status='';state.family='';state.page=1;state.lastView=currentView();setNav(false);window.scrollTo(0,0);render();});
 $('#sidebar').addEventListener('click',event=>{if(event.target.closest('a'))setNav(false);});
-function setNav(open) { $('#sidebar').classList.toggle('open',open); $('#nav-backdrop').hidden=!open; $('#mobile-menu').setAttribute('aria-expanded',String(open)); }
-$('#mobile-menu').onclick=()=>setNav(true);
+function setNav(open) {
+  $('#sidebar').classList.toggle('open',open);
+  $('#nav-backdrop').hidden=!open;
+  $('#mobile-menu').setAttribute('aria-expanded',String(open));
+  $('.workspace').inert=open;
+  if (open) revealInMenu($('#navigation [aria-current]'));
+}
+matchMedia('(max-width:1000px)').addEventListener('change',()=>setNav(false));
+$('#mobile-menu').onclick=()=>{setNav(true);$('#close-menu').focus({preventScroll:true});};
+$('#close-menu').onclick=()=>{setNav(false);$('#mobile-menu').focus();};
 $('#nav-backdrop').onclick=()=>setNav(false);
 window.addEventListener('keydown',event=>{if(event.key==='Escape' && $('#sidebar').classList.contains('open')){setNav(false);$('#mobile-menu').focus();}});
 $('#main').addEventListener('click',event=>{

@@ -199,30 +199,106 @@ tbody tr:hover { background: #f6f8ff }
 .studio-brand { display:flex; align-items:center; gap:12px; font-size:19px; letter-spacing:-.05em; font-weight:800; color:#11173b }
 .studio-brand img { width:101px }
 .studio-brand span { border-left:1px solid #d9ddea; padding-left:12px; line-height:1.2 }
-.sidebar { position:sticky; top:0; z-index:35; height:100dvh; display:flex; flex-direction:column; background:white; border-right:1px solid var(--line); padding:0 16px }
-.sidebar .studio-brand { height:var(--bar); flex:none; padding-left:12px }
-#navigation { padding:20px 0; overflow-y:auto; scrollbar-width:thin }
-#navigation>span { display:block; padding:24px 14px 9px; font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.11em; color:#758099 }
-#navigation :is(a,summary), #visit-site { display:flex; gap:13px; align-items:center; min-height:44px; padding:10px 14px; margin:3px 0; font-weight:650; color:#475570; border-radius:10px; cursor:pointer; list-style:none; transition:color .16s,background .16s }
-#navigation svg { color:#72809a; width:20px; height:20px }
-#navigation :is(a,summary):hover, #visit-site:hover { background:var(--paper); color:var(--ink) }
-#navigation :is(a,summary):hover svg { color:inherit }
-#navigation a[aria-current] { color:white; background:linear-gradient(110deg,#2446df,#4164fc); box-shadow:0 4px 10px #2a4ce922,inset 0 1px #ffffff40; font-weight:750 }
+.sidebar {
+  --rail-pad:16px;
+  --rail-line:#c0d2ff24;
+  position:sticky; top:0; z-index:35; height:100dvh;
+  display:flex; flex-direction:column; padding:0 var(--rail-pad);
+  color:#f5f7ff;
+  background:
+    radial-gradient(ellipse 145% 41% at 0% -6%,#2e479955,transparent 94%),
+    radial-gradient(ellipse 125% 32% at 115% 83%,#243f9e55,transparent 95%),
+    linear-gradient(168deg,#101938,#0b122d 54%,#080e25);
+  box-shadow:inset -1px 0 #ffffff12,4px 0 22px #0c163009;
+}
+.sidebar :focus-visible { outline:2px solid #a2ccff; outline-offset:-2px }
+.sidebar .studio-brand {
+  display:grid; grid-template-columns: max-content 1fr; padding-left:12px;
+  color:#f5f7ff; height:calc(var(--bar) + 9px); flex:none;
+  font-weight:650; border-bottom:1px solid var(--rail-line);
+}
+/* The three coloured strokes occupy the first 18% of the Etapel logo. */
+.sidebar .studio-brand img,.sidebar .studio-brand::before { grid-area:1/1; transform:translateY(4px) }
+.sidebar .studio-brand::before {
+  content:""; align-self:stretch; z-index:1;
+  mask:url('/logo.svg') no-repeat center/contain;
+  background:linear-gradient(90deg,transparent 18%,white 18%);
+}
+.sidebar .studio-brand span { border-color:#adbeec59; line-height:1.08 }
+#close-menu { display:none }
+#navigation { padding:20px 0 12px; overflow-y:auto; scrollbar-width:thin; scrollbar-color:#92acdf52 transparent; overscroll-behavior:contain }
+#navigation>span {
+  display:flex; align-items:center; gap:13px; padding:25px 14px 9px;
+  font-size:10.5px; font-weight:800; text-transform:uppercase; letter-spacing:.16em; color:#90a5d0;
+}
+#navigation>span::after { content:""; height:1px; flex:1; background:linear-gradient(90deg,var(--rail-line),transparent) }
+#navigation :is(a,summary), #visit-site {
+  display:flex; align-items:center; gap:13px; min-height:45px; padding:10px 14px; margin:3px 0;
+  font-weight:600; color:#d2dbf3; border-radius:11px; cursor:pointer; list-style:none;
+  transition:color .16s,background-color .16s;
+}
+#navigation svg,#visit-site svg { color:#97afe4; width:20px; height:20px }
+#navigation :is(a,summary):hover,#visit-site:hover,#logout:hover,#close-menu:hover { background-color:#ceddff14; color:white }
+#navigation :is(a,summary):hover svg,#visit-site:hover svg { color:inherit }
+#navigation a[aria-current] {
+  position:relative; color:#fff; font-weight:750;
+  background:linear-gradient(108deg,#345df0,#294ad8 75%,#2645c6);
+  box-shadow:inset 0 0 0 1px #a3baff47,inset 0 1px #fffffe29,0 6px 18px #000b4440;
+}
+#navigation a[aria-current]::before {
+  content:""; position:absolute; left:0; width:3px; height:45%; border-radius:4px;
+  background:#d4f0ff; box-shadow:0 0 10px #98e1ff,0 0 22px 3px #85cbff66;
+}
 #navigation a[aria-current] svg { color:inherit }
 #navigation summary::-webkit-details-marker { display:none }
 #navigation summary svg:last-child { margin-left:auto; width:14px; transition:transform .15s }
+#navigation details[open] summary { color:white }
 #navigation details[open] summary svg:last-child { transform:rotate(90deg) }
-#navigation details a { margin-left:19px; font-size:13px; min-height:36px; padding:7px 10px; gap:9px }
+#navigation details a { margin-left:18px; font-size:13px; min-height:36px; padding:7px 10px; gap:9px }
 #navigation details a svg { width:16px; height:16px }
-.sidebar-bottom { margin-top:auto; padding:10px 0 18px; border-top:1px solid var(--line) }
-#visit-site { justify-content:space-between; font-size:13px }
+.sidebar-ribbon {
+  position:relative; flex:1 0 0; min-height:0; pointer-events:none; overflow:hidden;
+  margin-inline:calc(-1 * var(--rail-pad));
+  mask-image:linear-gradient(transparent,#000 20%,#000 78%,transparent);
+}
+.sidebar-ribbon svg {
+  position:absolute; top:max(50%,calc(100% - 118px)); left:-68%; height:clamp(130px,100%,236px); width:205%;
+  color:#7294ff75; stroke-width:.95; transform:translateY(-50%) rotate(3deg);
+  background:radial-gradient(ellipse 48% 40% at 65% 47%,#335cff45,transparent);
+}
+.sidebar-bottom { flex:none; padding:10px 0 18px; border-top:1px solid var(--rail-line) }
+#visit-site { font-size:13px; margin:0 0 10px }
+#visit-site span:last-child { margin-left:auto }
+#visit-site span:last-child svg { width:16px; height:16px }
 [data-icon] { display:inline-flex; align-items:center }
-.account { display:flex; align-items:center; gap:10px; padding:14px 2px 2px 8px }
+.account {
+  display:flex; align-items:center; gap:10px; padding:12px 6px 12px 12px;
+  border:1px solid var(--rail-line); border-radius:15px;
+  background:linear-gradient(110deg,#acbeff17,#acbeff08); box-shadow:inset 0 1px #ffffff08;
+}
 .account>div { min-width:0; flex:1 }
 .account b,.account small { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:13px }
-.account small { color:var(--muted); font-size:11px }
-.account-avatar { border-radius:50%; display:grid; place-items:center; background:#17204a; color:white; width:36px; height:36px; font-weight:800; font-size:13px; flex:none }
-#logout { color:var(--muted); min-width:32px }
+.account small { color:#a3b3d8; font-size:11px }
+.account-avatar {
+  border-radius:50%; display:grid; place-items:center; flex:none; width:36px; height:36px;
+  background:linear-gradient(145deg,#ebf3ff,#a3bcff); color:#142653;
+  box-shadow:0 0 0 3px #c6d6ff14; font-weight:800; font-size:13px;
+}
+#logout { color:#abbde6; min-width:32px }
+@media (max-height:840px) {
+  .sidebar .studio-brand { height:var(--bar) }
+  #navigation { padding-block:12px 6px }
+  #navigation>span { padding-block:18px 6px }
+  #navigation :is(a,summary) { margin-block:1px }
+  .sidebar-bottom { padding-top:5px }
+  #visit-site { margin-bottom:6px }
+}
+@media (max-height:740px) {
+  .sidebar .studio-brand { height:58px }
+  #navigation :is(a,summary) { min-height:40px; padding-block:7px }
+  #navigation>span { padding-block:12px 4px }
+  .account { padding-block:8px }
+}
 #mobile-menu { display:none }
 .workspace { min-width:0 }
 .topbar,.breadcrumb,#find { display:flex; align-items:center }
@@ -410,7 +486,7 @@ input::placeholder, textarea::placeholder { color:#78859b; opacity:1 }
 
 @media (max-width:1250px) {
   :root { --rail:212px; --gutter:25px }
-  .sidebar { padding-inline:12px }
+  .sidebar { --rail-pad:12px }
   .sidebar .studio-brand { padding-left:8px; font-size:17px }
   .sidebar .studio-brand img { width:92px }
   .highlights article { padding:20px 18px 12px }
@@ -437,6 +513,10 @@ input::placeholder, textarea::placeholder { color:#78859b; opacity:1 }
   .studio { display:block }
   .sidebar { position:fixed; top:0; left:0; width:var(--rail); transform:translateX(-105%); transition:transform .2s; visibility:hidden }
   .sidebar.open { transform:none; visibility:visible }
+  #close-menu { display:grid; position:absolute; top:15px; right:12px; color:#d0ddfc }
+  .sidebar .studio-brand { padding-right:36px }
+  @media (max-height:840px) { #close-menu { top:11px } }
+  .sidebar-bottom { padding-bottom:max(16px,env(safe-area-inset-bottom)) }
   #mobile-menu { display:grid; margin-left:-9px }
   .nav-backdrop { display:block; position:fixed; inset:0; width:100%; height:100dvh; background:#10173366; z-index:30; border:0 }
   body:has(.sidebar.open) { overflow:hidden }
