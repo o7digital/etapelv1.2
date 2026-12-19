@@ -5,12 +5,14 @@ import { fileURLToPath } from 'node:url';
 import { collections, contentHash, validateRecord, StudioError } from '../model.mjs';
 import { pageContext, translationHash, translatePage, approvalWrites } from '../translations.mjs';
 import { salesAccess, crmLink, oliviaReader, formspreeReader, salesData, followup } from './sales.mjs';
+import { channelManager } from './channel.mjs';
 import { previewPath, previewDocument } from './preview.mjs';
 
 export function createStudioServer(options = {}) {
   const config = { cms: process.env.DIRECTUS_URL, secret: process.env.STUDIO_SESSION_SECRET, origin: process.env.STUDIO_ORIGIN, site: process.env.STUDIO_SITE_URL || 'https://etapelv1-2.vercel.app', hook: process.env.VERCEL_DEPLOY_HOOK, translationKey:process.env.OPENAI_API_KEY, translationModel:process.env.TRANSLATION_MODEL || 'gpt-5.4-mini', translationEndpoint:'https://api.openai.com/v1/responses', secure: process.env.NODE_ENV === 'production', ...options };
   if (!config.cms || !config.secret || config.secret.length < 32) throw new Error('Configure Directus and a strong session secret.');
   const olivia = options.olivia || oliviaReader(process.env.OLIVIA_INBOX_URL, process.env.OLIVIA_INBOX_CA);
+  const channel = options.channel || channelManager(process.env.OLIVIA_OPERATOR_URL, process.env.OLIVIA_INBOX_CA, process.env.OLIVIA_OPERATOR_IDS);
   const formspree = options.formspree || formspreeReader(process.env.FORMSPREE_READ_KEY);
   const crm = crmLink(process.env.STUDIO_CRM_URL);
   const encryptionKey = createHash('sha256').update(config.secret).digest();
@@ -118,6 +120,10 @@ export function createStudioServer(options = {}) {
       if (path === '/api/sales' || path.startsWith('/api/sales/')) {
         if (!salesAccess(await api('/permissions/me',s.access))) throw new StudioError(403,'Tu cuenta no tiene acceso a los leads.');
         if (path === '/api/sales' && req.method === 'GET') return send(res,await salesSnapshot(s.access));
+        if (path === '/api/sales/olivia' && req.method === 'GET')
+          return send(res,await channel.read(s.user.id,url.searchParams.get('id')));
+        const chat = path.match(/^\/api\/sales\/olivia\/([^/]+)$/)?.[1];
+        if (chat && req.method === 'POST') return send(res,await channel.write(s.user.id,chat,await body(req)));
         const id = path.match(/^\/api\/sales\/([a-f0-9]{64})$/)?.[1];
         if (id && req.method === 'PATCH') {
           const values = followup(await body(req));
@@ -255,6 +261,7 @@ export function createStudioServer(options = {}) {
     }
     const files = {
       '/photo-viewer.js':['photo-viewer.js','text/javascript'], '/photo-viewer.css':['photo-viewer.css','text/css'],
+      '/channel.js':['channel.js','text/javascript'], '/channel.css':['channel.css','text/css'],
       '/sales.js':['sales.js','text/javascript'], '/stages.js':['stages.js','text/javascript'], '/sales.css':['sales.css','text/css'],
       '/': ['index.html', 'text/html'], '/app.js': ['app.js','text/javascript'], '/language-routes.js': ['language-routes.js','text/javascript'], '/visual-editor.js': ['visual-editor.js','text/javascript'], '/visual-editor.css': ['visual-editor.css','text/css'], '/style.css': ['style.css','text/css'], '/logo.svg': ['logo.svg','image/svg+xml'], '/workshop.webp': ['workshop.webp','image/webp'], '/fonts/manrope-studio-wght.ttf': ['fonts/manrope-studio-wght.ttf','font/ttf'], '/fonts/italiana.ttf': ['fonts/italiana.ttf','font/ttf'], ...Object.fromEntries(['painting','precision','jet-x'].map(name=>[`/assets/${name}.webp`,[`assets/${name}.webp`,'image/webp']])) };
     const staticFile = files[path];

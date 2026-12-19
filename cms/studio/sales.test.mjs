@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { createStudioServer } from './server.mjs';
 import { salesData, crmLink, readFormspree, formspreeReader, followup } from './sales.mjs';
+import { channelManager, operatorAction } from './channel.mjs';
+import { channelShortcut } from './public/channel.js';
 import { salesOverview } from './public/sales.js';
 import { collections } from '../model.mjs';
 
@@ -23,6 +25,9 @@ test('Inbox keeps all conversations but groups identified contacts and reconcile
   const lead = rows[0];
   assert.deepEqual(lead.events.map(e=>e.source),['formspree','formspree','olivia']);
   assert.deepEqual(lead.events[0].details,[['Marca de cabina','Test']]);
+  assert.equal(lead.events[2].chatId,'two');
+  assert.match(channelShortcut(lead.events[2],s=>s,()=>''),/data-channel="two"/);
+  assert.equal(channelShortcut(lead.events[0]),'');
   assert.deepEqual(lead.events[2].messages.map(m=>m.role),['visitor','ai','operator']);
   assert.ok(!JSON.stringify(rows).includes('private'));
   const [web] = salesData([], [recorded], [], [{id:lead.id,...followup(values)}]);
@@ -60,12 +65,18 @@ test('CRM restricts its destination and validates stage, data size and real cale
 });
 
 test('Sales requires specific permissions, origin and current revision, persists across requests and can track a visitor',async t => {
+  const actor='10000000-0000-4000-8000-000000000000', chatId='20000000-0000-4000-8000-000000000000';
+  const received = [];
+  const channel=channelManager(null,null,actor,{async query(sql,params) {
+    received.push(params);
+    return {rows:sql.includes('etapel_studio.operate') ? [{status:'ok'}] : [{id:chatId,messages:[],status:'ai'}]};
+  }});
   let allowed = false, disconnected = false, saved, calls = 0;
   const upstream = http.createServer(async(req,res) => {
     const send = data => {res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({data}));};
     const full = {access:'full'};
     if (req.url === '/auth/login') return send({access_token:'test',refresh_token:'refresh',expires:900000});
-    if (req.url.startsWith('/users/me')) return send({id:'demo',email:'demo@example.org'});
+    if (req.url.startsWith('/users/me')) return send({id:actor,email:'demo@example.org'});
     if (req.url === '/permissions/me') return send(allowed ? {etapel_submissions:{read:full},etapel_followups:{read:full,create:full,update:full}} : {etapel_texts:{update:full}});
     if (req.url.startsWith('/items/etapel_submissions?')) return send([recorded]);
     if (req.url.startsWith('/items/etapel_followups?')) return send(saved ? [saved] : []);
@@ -79,7 +90,7 @@ test('Sales requires specific permissions, origin and current revision, persists
   await new Promise(resolve => upstream.listen(0,'127.0.0.1',resolve));
   const cms = 'http://127.0.0.1:' + upstream.address().port;
   const server = createStudioServer({cms,secret:'s'.repeat(40),secure:false,
-    olivia:async () => {calls++; if (disconnected) throw Error(); return [chat];},formspree:formspreeReader('')});
+    channel,olivia:async () => {calls++; if (disconnected) throw Error(); return [chat];},formspree:formspreeReader('')});
   await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
   t.after(()=>{server.closeAllConnections();server.close();upstream.closeAllConnections();upstream.close();});
   const origin = 'http://127.0.0.1:' + server.address().port, url = origin+'/api/sales';
@@ -89,7 +100,21 @@ test('Sales requires specific permissions, origin and current revision, persists
   const read = () => fetch(url,{headers:{cookie}});
   assert.equal((await read()).status,403);
   assert.equal(calls,0);
+  const chatUrl = url+'/olivia';
+  const sendChat = (input,from=origin) => fetch(chatUrl+'/'+chatId,{method:'POST',headers:{cookie,origin:from},body:JSON.stringify(input)});
+  assert.equal((await fetch(chatUrl)).status,401);
+  assert.equal((await sendChat({action:'manual'})).status,403);
+  assert.equal(received.length,0);
   allowed = true;
+  assert.equal((await sendChat({action:'manual'},'https://other.example')).status,403);
+  assert.equal((await sendChat({action:'manual',actor:'spoofed'})).status,400);
+  assert.equal((await fetch(chatUrl+'?id=bad',{headers:{cookie}})).status,400);
+  assert.equal(received.length,0);
+  const channelResponse = await fetch(chatUrl+'?id='+chatId,{headers:{cookie}});
+  assert.equal(channelResponse.headers.get('cache-control'),'no-store');
+  assert.equal((await channelResponse.json()).canOperate,true);
+  assert.equal((await sendChat({action:'manual'})).status,200);
+  assert.deepEqual(received,[[chatId,'studio:'+actor],[chatId,actor,'manual',null,null]]);
   const response = await read();
   assert.equal(response.headers.get('cache-control'),'no-store');
   const visitor = (await response.json()).leads.find(l=>!l.isLead);
@@ -111,6 +136,8 @@ test('Sales requires specific permissions, origin and current revision, persists
   assert.equal(fallback.olivia,false);
   assert.equal(fallback.leads.length,1);
   allowed = false;
+  assert.equal((await sendChat({action:'ai'})).status,403);
+  assert.equal(received.length,2);
   assert.equal((await patch(values)).status,403);
 });
 
@@ -139,4 +166,27 @@ test('Studio overview signals incomplete activity and shows an empty recent list
   assert.match(html,/última consulta/);
   assert.match(html,/Aún no hay solicitudes/);
   assert.doesNotMatch(html,/NaN/);
+});
+
+test('Channel Manager validates replies, enforces advisor access and surfaces ownership changes',async()=>{
+  const id='10000000-0000-4000-8000-000000000000', actor='20000000-0000-4000-8000-000000000000';
+  const payload={action:'reply',content:' Hola ',requestId:'30000000-0000-4000-8000-000000000000'};
+  assert.deepEqual(operatorAction(payload),['reply','Hola',payload.requestId]);
+  for (const change of [{action:'solved'},{requestId:''},{requestId:[id]},{content:23},{content:'  '},
+      {content:'x'.repeat(4001)},{content:'\0'},{client:'other'},{actor},{attachment:{}}]) {
+    assert.throws(()=>operatorAction({...payload,...change}),{status:400});
+  }
+  const calls=[];
+  const channel=channelManager(null,null,actor,{async query(sql,values){
+    calls.push(values);
+    return {rows:sql.includes('etapel_studio.operate') ? [{status:'busy'}] : []};
+  }});
+  await assert.rejects(channel.write(id,id,payload),{status:403});
+  await assert.rejects(channel.write(actor,'invalid',payload),{status:400});
+  assert.equal(calls.length,0);
+  assert.equal((await channel.read(id,null)).canOperate,false);
+  await assert.rejects(channel.read(actor,id),{status:404});
+  await assert.rejects(channel.write(actor,id,payload),{status:409});
+  assert.deepEqual(calls.at(-1),[id,actor,'reply','Hola',payload.requestId]);
+  await assert.rejects(channelManager().write(actor,id,payload),{status:403});
 });

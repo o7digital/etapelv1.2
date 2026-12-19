@@ -1,0 +1,116 @@
+/* Olivia in the sales menu and on individual CRM records */
+#navigation a[href="#olivia"] { min-height:56px; color:#fff }
+#navigation a[href="#olivia"]:not([aria-current]) { background:linear-gradient(105deg,#635ed138,#4775dd19); box-shadow:inset 0 0 0 1px #bbbdff24 }
+#navigation a[href="#olivia"]:not([aria-current]) svg { color:#c1bcff }
+#navigation a[href="#olivia"]:hover { box-shadow:inset 0 0 0 1px #bbbdff80 }
+#navigation a[href="#olivia"] span { font-weight:800; line-height:1.25 }
+#navigation a[href="#olivia"] small { font-size:12px; display:block; margin-top:2px; font-weight:550; color:#c0ccf4 }
+#navigation a[href="#olivia"][aria-current] small { color:#eff4ff }
+.channel-shortcut,.channel-shortcut>span { display:flex; gap:12px; align-items:center }
+.channel-shortcut { justify-content:space-between; padding:14px 20px; background:linear-gradient(105deg,#edeffe,#f2f5ff); border-bottom:1px solid #dfe4f8 }
+.sheet-body>.channel-shortcut { border-radius:15px; background:linear-gradient(115deg,#172550,#263882); color:#fff; padding:18px; margin-bottom:18px }
+.channel-shortcut>span>svg { width:25px; height:25px; color:#5a54c9 }
+.channel-shortcut small { display:block; margin-top:2px; color:#505f85; font-size:12px }
+.sheet-body .channel-shortcut :is(small,span>svg) { color:#d0dcff }
+.sheet-body .channel-shortcut .button { background:#fff; color:#263b9a; border-color:transparent }
+.channel-shortcut .button { min-height:38px; padding:8px 13px }
+
+/* Conversation list, transcript and operator bar */
+.channel .page-heading h1 { font-size:clamp(26px,2.45vw,34px) }
+.channel-layout { display:grid; grid-template-columns:clamp(338px,31%,430px) minmax(0,1fr); height:max(470px,calc(100dvh - var(--bar) - 148px)); overflow:hidden }
+.channel-layout>aside,.channel-reader { display:flex; flex-direction:column; min-width:0; min-height:0 }
+.channel-layout>aside { border-right:1px solid var(--line) }
+.channel .searchbox { flex:none; margin:18px 16px 12px }
+.channel .searchbox input { font-size:13px; background:#f8f9fd }
+.channel-filters { display:flex; gap:4px; padding:0 12px 12px; border-bottom:1px solid var(--line); justify-content:space-between }
+.channel-filters button { display:flex; align-items:center; justify-content:center; border:0; border-radius:8px; background:transparent; color:#515e79; font-weight:700; font-size:11.5px; flex:auto; padding:8px 4px; gap:4px }
+.channel-filters b { font-size:10.5px; opacity:.8; font-weight:600 }
+.channel-filters button:hover { background:var(--paper) }
+.channel-filters [aria-pressed=true] { background:#e9eeff; color:#2c47cc }
+.channel .sales-list { flex:1; border:0; overflow-y:auto }
+.channel .sales-item time { font-size:11px; color:var(--muted) }
+.channel .sales-item .sales-avatar { width:37px; height:37px; font-size:12px }
+.channel-badge { display:inline-flex; align-items:center; gap:6px; padding:4px 9px; font-size:11px; white-space:nowrap; color:#6547b9; background:#f0ebff; border-radius:20px; font-weight:750 }
+.channel-badge::before { content:""; background:currentColor; border-radius:50%; width:6px; height:6px }
+.channel-badge.state-manual { color:#06735c; background:#d9f6ee }
+.channel-badge.state-solved { color:#526681; background:#edf1f7 }
+.channel-reader { background:#f7f8fc }
+.channel-person,.channel-person [data-identity],.channel-mode,.channel-mode span,.channel-controls form { display:flex; align-items:center; gap:12px; min-width:0 }
+.channel-person { border-bottom:1px solid var(--line); padding:20px clamp(16px,2vw,32px); background:white }
+.channel-person [data-identity] { width:100% }
+.channel-person [data-identity]>div { min-width:0 }
+.channel-person strong,.channel-person small { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.channel-person strong { font-size:17px; letter-spacing:-.025em }
+.channel-person small { font-size:12px; color:var(--muted); margin-top:3px }
+.channel-person .channel-badge { margin-left:auto }
+.channel-person [data-chats] { display:none; transform:rotate(180deg) }
+.channel .sales-thread { flex:1; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; padding-block:15px }
+.channel .sales-thread:focus-visible { outline-offset:-4px }
+.channel-date { display:flex; gap:14px; align-items:center; font-size:11px; font-weight:750; color:var(--muted) }
+.channel-date::before,.channel-date::after { content:""; height:1px; flex:1; background:#e0e5f1 }
+.channel-controls { background:white; border-top:1px solid var(--line); padding:16px clamp(16px,2vw,32px) }
+.channel-mode { justify-content:space-between }
+.channel-mode span { font-size:13px; color:#545f83; font-weight:650; gap:9px }
+.channel-mode span svg { color:#7056dc }
+.channel-controls form { margin-top:14px; position:relative; align-items:flex-end }
+.channel-controls textarea { resize:vertical; flex:1; max-height:150px; min-height:65px; font-size:14px; padding:11px 14px }
+.channel-controls [role=alert] { margin:10px 0 0; color:#a13434; font-size:13px }
+.channel-controls [role=alert]:empty { display:none }
+.channel-dialog { border:0; border-radius:21px; padding:0; width:min(850px,94vw); height:min(855px,92dvh); max-width:none; max-height:none; color:var(--ink); box-shadow:0 40px 120px #050e3666 }
+.channel-dialog[open] { display:flex; flex-direction:column }
+.channel-dialog .channel-layout { display:flex; border:0; border-radius:0; height:auto; min-height:0; flex:1 }
+.channel-dialog .channel-reader { flex:1 }
+.channel-dialog .page-heading { color:white; background:linear-gradient(110deg,#121e46,#243981); padding:16px 22px; margin:0; gap:10px }
+.channel-dialog h2 { margin:0; font-size:20px; line-height:1.25; letter-spacing:-.04em }
+.channel-dialog .page-heading p { color:#d4dfff; margin:2px 0 0; font-size:12px }
+.channel-dialog .page-heading .button { background:#ffffff10; border-color:#ffffff33; color:white; font-size:12px; min-height:36px; padding:8px 12px }
+.channel-dialog .page-heading :is(a,button):hover { background:#ffffff26 }
+.channel-dialog .sales-status:not(:empty) { border-radius:0; margin:0 }
+
+@media(max-width:1150px) {
+  .channel-layout { grid-template-columns:315px minmax(0,1fr) }
+  .channel-person { padding:14px }
+  .channel-person strong { font-size:15px }
+  .channel-person .sales-avatar { display:none }
+  .channel-filters { padding-inline:7px; gap:2px }
+  .channel-mode span { font-size:12px }
+  .channel .button { font-size:12px; padding:8px 12px }
+}
+@media(max-width:760px) {
+  .channel-layout { display:flex; height:max(420px,calc(100dvh - var(--bar) - 180px)) }
+  .channel-layout>aside,.channel-reader { flex:1 }
+  .channel-person { padding:12px; gap:5px }
+  .channel-person [data-chats] { display:grid; min-width:30px }
+  .channel .sales-actions { width:auto; flex-wrap:nowrap }
+  .channel .page-heading { gap:10px }
+  .channel .sales-message { max-width:95% }
+  .channel-dialog .channel-layout { height:auto }
+  .channel-dialog .page-heading { padding:14px 16px }
+  .channel-dialog .page-heading>div:first-child { width:auto }
+  .channel-dialog h2 { font-size:17px }
+  .channel:not(.channel-dialog):not(.reading) .channel-reader,.channel.reading .channel-layout>aside { display:none }
+  .channel.reading .channel-layout { height:calc(100dvh - 24px); scroll-margin-top:10px }
+  .channel-controls { padding:12px }
+  .channel-mode span svg,.channel-shortcut>span>svg { display:none }
+  .channel-shortcut,.sheet-body>.channel-shortcut { padding:12px 14px; gap:8px; font-size:13px }
+  .channel-shortcut small { font-size:11px }
+  .channel-shortcut .button { font-size:12px; padding:7px 10px }
+}
+@media(max-width:600px) {
+  .channel-dialog { height:100dvh; width:100vw; border-radius:0 }
+  .channel-dialog .page-heading { flex-wrap:nowrap; gap:4px; padding:14px 12px }
+  .channel-dialog .page-heading p,.channel-dialog .page-heading a svg,.channel-dialog [data-reload] { display:none }
+  .channel-dialog .page-heading a.button { font-size:11px; padding:6px 8px }
+  .channel .sales-actions { gap:6px }
+  .channel-person strong { font-size:14px }
+  .channel-controls :is(.button,form) { gap:6px }
+  .channel-controls .button { font-size:12px; padding:8px 10px }
+  .channel-controls textarea { font-size:16px }
+  .channel-controls .button svg,.channel-shortcut .button svg { display:none }
+  .channel .sales-thread { padding:12px }
+}
+.channel-choose { display:none }
+@media(min-width:761px) {
+  .channel.filtered .channel-choose { display:grid; place-items:center; color:var(--muted); background:var(--paper) }
+  .channel.filtered .channel-reader { display:none }
+}

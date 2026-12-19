@@ -7,7 +7,7 @@ const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '
 const state = { layout:'grid', content: {}, config: {}, locale: 'es', translationLocale: 'en', query: '', status: '', family: '', page: 1, editing: null, editorDirty: false, dirty: false, publishing: false, liveHash: null, version: 0, translating: false, translationHashes: {} };
 Object.assign(state, { editorMode:'visual', visualDrafts:{}, visualMediaDrafts:{}, visualPrefs:{}, saving:false, uploading:false });
 let visualEditor, sales;
-const salesNavigation = [['inbox','Inbox'],['leads','Leads'],['crm','CRM']];
+const salesNavigation = [['olivia','Olivia Channel Manager'],['inbox','Inbox'],['leads','Leads'],['crm','CRM']];
 const pages = [
   ['home','Inicio','/','/en','01'], ['about','Nosotros','/quienes-somos','/en/about-us','02'],
   ['training','CEDETEC','/capacitacion','/en/training','03'], ['support','Soporte técnico','/postventa','/en/after-sales','04'],
@@ -19,6 +19,8 @@ const titles = Object.fromEntries(navigation);
 let requestedThread = null;
 let toastTimer, publicationTimer;
 const paths = {
+  olivia:'M3 14v-3a9 9 0 0 1 18 0v4a5 5 0 0 1-5 5h-3 M3 12h3a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2z M21 12h-3a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h2 M10 20h3',
+  send:'M21 3 3 10l7.5 3.5L14 21z M10.5 13.5 21 3',
   magnify:'M17.5 10.5a7 7 0 1 1-14 0 7 7 0 0 1 14 0 M16 16l5 5 M7.5 10.5h6 M10.5 7.5v6',
   plus:'M5 12h14M12 5v14', minus:'M5 12h14',
   contrast:'M12 3a9 9 0 1 1-.01 0 M12 3v18 M15 4v16 M18 6v12',
@@ -71,7 +73,7 @@ document.querySelectorAll('[data-icon]').forEach(node=>node.innerHTML=icon(node.
 document.querySelectorAll('.login-visual .ribbons, .sidebar-ribbon').forEach(node=>node.innerHTML=ribbons);
 
 function renderNavigation(view,inSales) {
-  const link = ([key,name]) => `<a href="#${key}" ${key===view ? 'aria-current="page"' : ''}>${icon(key)}${name}</a>`;
+  const link = ([key,name]) => `<a href="#${key}" ${key===view ? 'aria-current="page"' : ''}>${icon(key)}${key==='olivia' ? '<span>Olivia <small>Channel Manager</small></span>' : name}</a>`;
   const group = (symbol,title,items) => `<details ${items.some(([key])=>key===view) ? 'open' : ''}>
     <summary>${icon(symbol)}${title}${icon('right')}</summary>${items.map(link).join('')}</details>`;
   $('#section-name').textContent = inSales ? 'Ventas' : view==='overview' ? 'Studio' : 'Contenido';

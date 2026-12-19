@@ -1,3 +1,4 @@
+import { mountChannel, channelShortcut } from './channel.js';
 import { stages } from './stages.js';
 
 const labels = {inbox:'Inbox', leads:'Leads', crm:'CRM'};
@@ -68,6 +69,9 @@ export function salesOverview(data,h,icon,now=new Date()) {
 }
 
 export function mountSales(main,view,{request,notify,escapeHtml:h,icon,requestedThread}) {
+  const channel = () => mountChannel({request,escapeHtml:h,icon});
+  if (view === 'olivia') return channel().show(main);
+  let conversation;
   const root = document.createElement('section');
   root.className = 'sales';
   main.replaceChildren(root);
@@ -129,12 +133,12 @@ export function mountSales(main,view,{request,notify,escapeHtml:h,icon,requested
     $('.sales-status').textContent = warnings(data);
   }
   async function refresh(background = false) {
-    if (loading || saving || dialog.open || pulse.open || dragged) return;
+    if (loading || saving || dialog.open || pulse.open || dragged || conversation) return;
     loading = true;
     $('[data-refresh]').disabled = true;
     try {
       const latest = await request('/api/sales');
-      if (!root.isConnected || dialog.open || pulse.open || dragged) return;
+      if (!root.isConnected || dialog.open || pulse.open || dragged || conversation) return;
       if (background && JSON.stringify(data) === JSON.stringify(latest)) return;
       data = latest;
       summary();
@@ -167,7 +171,7 @@ export function mountSales(main,view,{request,notify,escapeHtml:h,icon,requested
     </div>`;
   }
   function showInbox(rows) {
-    selected = rows.find(row => row.event === selected?.event) || rows.find(row =>
+    selected = rows.find(row => row.event.chatId && row.event.chatId === selected?.event.chatId) || rows.find(row => row.event === selected?.event) || rows.find(row =>
       row.lead.id === selected?.lead.id && row.event.at === selected.event.at && row.event.source === selected.event.source) || rows[0];
     const {lead,event} = selected;
     const list = rows.map(({lead,event,index}) => `<button class="sales-item" data-thread="${index}" aria-pressed="${selected.event === event}">
@@ -180,7 +184,7 @@ export function mountSales(main,view,{request,notify,escapeHtml:h,icon,requested
         <div>${identity(lead)}${contact(lead)}</div>
         <button class="button primary" data-lead="${lead.id}">${lead.isLead ? 'Ver lead' : 'Crear lead'} ${icon('forward')}</button>
       </header>
-      ${history(event)}</article></div>`;
+      ${channelShortcut(event,h,icon)}${history(event)}</article></div>`;
   }
   function showLeads(rows) {
     return `<div class="sales-table panel"><div class="sales-row sales-head"><span>Contacto</span><span>Última solicitud</span><span>Etapa</span><span>Seguimiento</span><span></span></div>
@@ -235,13 +239,18 @@ export function mountSales(main,view,{request,notify,escapeHtml:h,icon,requested
         $('.sales-reader .sales-thread').scrollTop = readerOffset;
     }
   }
+  function leadHistory(lead,chats) {
+    return lead.events.map(item => (chats.length>1 ? channelShortcut(item,h,icon) : '') + history(item)).join('');
+  }
   function openLead(lead) {
+    const chats = lead.events.filter(item=>item.source==='olivia');
     dirty = false;
     dialog.innerHTML = `<header>
       <div>${avatar(lead)}<div><h2 id="sales-title">${h(lead.name)}</h2>
       ${lead.company ? `<b>${h(lead.company)}</b>` : ''}${contact(lead)}</div></div>
       <button type="button" aria-label="Cerrar ficha" class="icon-button" data-close>${icon('close')}</button></header>
       <div class="sheet-body">
+      ${channelShortcut(chats[0],h,icon)}
       <form id="sales-followup" data-id="${lead.id}">
         <h3>Seguimiento</h3>
         <div class="sales-fields">
@@ -252,7 +261,7 @@ export function mountSales(main,view,{request,notify,escapeHtml:h,icon,requested
         </div>
       </form>
       <h3>Historial de solicitudes · ${lead.events.length}</h3>
-      ${lead.events.map(history).join('')}</div>
+      <div data-history>${leadHistory(lead,chats)}</div></div>
       <p class="error" role="alert"></p>
       <footer><button class="button quiet" type="button" data-close>Cancelar</button>
         <button class="button primary" type="submit" form="sales-followup">${icon('check')} ${lead.isLead ? 'Guardar seguimiento' : 'Crear lead'}</button></footer>`;
@@ -303,7 +312,22 @@ export function mountSales(main,view,{request,notify,escapeHtml:h,icon,requested
     if (event.target.closest('a')) return;
     const button = event.target.closest('button') || event.target.closest('.sales-row')?.querySelector('button');
     if (button && !event.target.closest('button') && window.getSelection()?.toString()) return;
-    if (!button || loading || saving) return;
+    if (!button || saving) return;
+    if (button.dataset.channel) {
+      conversation = channel().show(root,button.dataset.channel,chat=>{
+        conversation = null;
+        if (!dialog.open) return refresh(true);
+        const lead = leadsById(dialog.querySelector('form').dataset.id);
+        const chats = lead.events.filter(item=>item.source==='olivia');
+        const item = chats.find(item=>item.chatId===chat?.id);
+        if (!item) return;
+        Object.assign(item,{status:chat.status,at:chat.receivedAt,messages:chat.messages});
+        dialog.querySelector('.sheet-body>.channel-shortcut').outerHTML = channelShortcut(chats[0],h,icon);
+        dialog.querySelector('[data-history]').innerHTML = leadHistory(lead,chats);
+      });
+      return;
+    }
+    if (loading) return;
     if (button.hasAttribute('data-crm')) return openPulse();
     if (button.hasAttribute('data-pulse-close')) return pulse.close();
     if (button.hasAttribute('data-refresh')) return refresh();
@@ -366,7 +390,7 @@ export function mountSales(main,view,{request,notify,escapeHtml:h,icon,requested
     if (!document.hidden && !root.contains(document.activeElement)) refresh(true);
   },60000);
   return {
-    get dirty() {return dirty || saving;},
-    destroy() {clearInterval(poll); dialog.close(); pulse.close(); root.remove();}
+    get dirty() {return dirty || saving || conversation?.dirty;},
+    destroy() {conversation?.destroy();clearInterval(poll); dialog.close(); pulse.close(); root.remove();}
   };
 }

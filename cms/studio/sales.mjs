@@ -91,7 +91,7 @@ function chatEvent(chat) {
   const messages = (chat.messages || []).filter(m => ['visitor','ai','operator'].includes(m.role))
     .map(({role, content, at}) => ({role,content,at}));
   return {
-    source:'olivia',at:chat.receivedAt,subject:trim(chat.need) || messages.findLast(m => m.role === 'visitor')?.content || 'Conversación',
+    source:'olivia',chatId:chat.id,at:chat.receivedAt,subject:trim(chat.need) || messages.findLast(m => m.role === 'visitor')?.content || 'Conversación',
     name:trim(chat.name),email:trim(chat.email),phone:trim(chat.phone),method:trim(chat.method),
     page:trim(chat.page),language:trim(chat.language),status:chat.status,details:[],messages
   };
