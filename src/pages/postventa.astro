@@ -135,7 +135,7 @@ import AfterSalesPhoto from '../components/AfterSalesPhoto.astro';
             <p>Cuéntanos qué equipo o servicio necesitas y un especialista dará seguimiento a tu solicitud.</p>
             <a class="btn outline-dark" style="margin-top:18px" href="https://wa.me/525570111515?text=Hola%2C%20quiero%20informaci%C3%B3n%20de%20Posventa" target="_blank" rel="noreferrer">WhatsApp</a>
           </div>
-          <form class="form-grid" action="https://formspree.io/f/xeewlkng" method="POST">
+          <form data-studio-form class="form-grid" action="https://formspree.io/f/xeewlkng" method="POST">
             <input type="text" name="nombre" placeholder="Nombre *" required>
             <input type="text" name="empresa" placeholder="Empresa *" required>
             <input type="tel" name="telefono" placeholder="Teléfono">
@@ -154,6 +154,7 @@ import AfterSalesPhoto from '../components/AfterSalesPhoto.astro';
             <input type="hidden" name="_subject" value="Nueva solicitud de posventa desde Etapel">
             <button type="submit" class="btn orange">Enviar</button>
           </form>
+          <script>import "../lib/studioIntake.js";</script>
         </div>
       </div>
     </section>

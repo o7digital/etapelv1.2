@@ -105,3 +105,18 @@ railway variables --service directus --json | node cms/provision-translations.mj
 Une panne du fournisseur conserve l’espagnol enregistré et les versions anglaises antérieures ; le Studio permet de réessayer. Les brouillons des cinq langues de traduction sont persistants et restent accessibles après rechargement. Le tableau de bord signale les propositions en attente.
 
 Référence : [sorties structurées OpenAI](https://developers.openai.com/api/docs/guides/structured-outputs?api-mode=responses).
+
+## Inbox, leads et suivi commercial
+
+Le menu **Ventas** est réservé aux administrateurs et aux comptes qui ont la politique Directus **Etapel Studio sales**. Les données restent dans les routes authentifiées du Studio. Les collections commerciales ne font partie ni du contenu à publier ni du compte de lecture du site.
+
+- **Inbox** réunit les conversations du Channel Manager et les demandes des formulaires. La consultation d’Olivia est en lecture seule. Les réponses humaines se font toujours dans le Channel Manager. Une actualisation est proposée à la demande et toutes les minutes quand la boîte est visible et inactive.
+- **Leads** regroupe par courriel, ou à défaut par téléphone, les demandes identifiées. Une conversation anonyme peut être suivie via **Crear lead**.
+- **CRM** conserve l’étape, le responsable, les notes internes et la date du prochain contact dans `etapel_followups`. L’équipe déplace les cartes ou modifie la fiche. Aucun déploiement du site n’est nécessaire pour enregistrer. **Abrir o7 PulseCRM** ouvre la connexion de PulseCRM dans le Studio. La variable Railway `STUDIO_CRM_URL` accepte le futur lien de test HTTPS sur `crm.o7digitalgroup.com`. L’authentification PulseCRM reste indépendante. Aucune donnée de prospect n’est transférée.
+
+### Connexions
+
+- Le script `cms/studio/olivia.sql` est destiné à une seule installation sur le Channel Manager. Configurer un mot de passe aléatoire pour le rôle dédié, puis enregistrer son URL dans `OLIVIA_INBOX_URL` et le certificat de l’autorité PostgreSQL dans `OLIVIA_INBOX_CA` sur Railway, service `studio`. Le rôle ne lit que la vue filtrée sur Étapel. Ne jamais placer les accès administrateur de la base dans Studio. Pour un lancement local avec Olivia, installer aussi les dépendances avec `npm ci --prefix cms/studio`.
+- Le provisionnement Directus se fait depuis le projet Étapel lié à Railway et Vercel avec `railway variables --service directus --json | SALES_USER_ID=UUID_DU_COMPTE_EDITEUR node cms/provision-sales.mjs` en remplaçant la valeur par l’identifiant autorisé. Il crée les collections, la politique commerciale et le compte de dépôt, puis enregistre à sa création le jeton limité à l’ajout dans `ETAPEL_FORMS_TOKEN` sur Vercel Production.
+- Les formulaires de contact, de service après-vente et de filtres continuent d’envoyer directement à Formspree. Le navigateur tente aussi de déposer une copie dans `etapel_submissions` via `/api/solicitudes` au moment de l’envoi. La mention **Formulario web** indique cette copie et ne garantit pas la livraison à Formspree. Une interruption réseau ou un navigateur sans JavaScript peut empêcher sa capture. Le formulaire Olivia utilise déjà le Channel Manager.
+- Pour l’historique, ajouter la clé HTTP API v0 de lecture du formulaire `xeewlkng` dans **Railway → etapel-cms → production → studio → FORMSPREE_READ_KEY** et appliquer la modification. Le Studio lit toutes les pages hors spam à l’ouverture ou à l’actualisation, avec un cache privé d’une minute. L’identifiant `etapel_id` et le courriel permettent de rapprocher la copie du site de la soumission confirmée. Une panne est signalée dans la vue. Les clés restent côté serveur.
