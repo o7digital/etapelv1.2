@@ -1,9 +1,31 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parse } from 'parse5';
+import vercel from '../vercel.json' with { type: 'json' };
+import { localCatalogProducts } from '../src/data/products.ts';
+import { catalogLinesForProduct } from '../src/data/catalogHierarchy.ts';
+import { topLevelCatalogProducts } from '../src/lib/catalogPresentation.mjs';
 import { canonicalUrl, jsonLd, languageAlternates } from '../src/lib/seo.mjs';
 import { processDocument, stableId } from '../cms/content.mjs';
 import { finalizeSeo, renderSitemap } from '../cms/seo.mjs';
+
+test('the old SATA tag permanently opens the catalog filter containing SATA spray guns', () => {
+  const redirect = vercel.redirects.find(rule => rule.source.startsWith('/etiqueta-producto/sata'));
+  assert.equal(redirect?.permanent, true);
+  const source = new RegExp(`^${redirect.source}$`);
+  assert.match('/etiqueta-producto/sata/', source);
+  assert.match('/etiqueta-producto/sata', source);
+  assert.doesNotMatch('/etiqueta-producto/satajet/', source);
+
+  const target = new URL(redirect.destination, 'https://www.etapel.com');
+  assert.equal(target.hash, '#catalogo-productos');
+  const matches = topLevelCatalogProducts(localCatalogProducts).filter(product =>
+    target.pathname === `/linea-de-producto/${product.familySlug}` &&
+    catalogLinesForProduct(product).includes(target.searchParams.get('tipo'))
+  );
+  assert.ok(matches.some(product => product.slug === 'sata-jet-x'));
+  assert.ok(matches.some(product => product.slug === 'satajet-x-5500'));
+});
 
 test('canonical URLs use the public domain and language alternates are reciprocal', () => {
   assert.equal(canonicalUrl('/?campaign=test#top'), 'https://www.etapel.com/');
