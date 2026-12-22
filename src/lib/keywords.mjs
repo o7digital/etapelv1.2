@@ -231,14 +231,29 @@ export function seoKeywords(path, language = pathLocale(path), product) {
     if (product.catalogSubline === 'Reparación de abolladuras' && /gyspot|spotter/i.test(product.name)) keys = [...keys, 'spotter'];
     // Product/model and brand stay intact in every language.
     const name = product.brand && !product.name.toLowerCase().includes(product.brand.toLowerCase()) ? `${product.brand} ${product.name}` : product.name;
+    // Append Spanish variants only to the relevant equipment, never accessories or filters.
+    const extra = [];
+    if (language === 'es' && product.catalogLine === 'Pistolas para pintar' && ['SATA jet X', 'SATAjet X 5500'].includes(product.name)) {
+      extra.push('pistolas de pintura automotriz CDMX', 'pistolas de pintura automotriz México', 'pistolas para repintado automotriz');
+    }
+    if (language === 'es' && product.catalogLine === 'Cabinas de pintura' && ['USI Italia', 'Millibar'].includes(product.catalogSubline)) {
+      extra.push('cabinas de pintura automotriz CDMX', 'cabinas de pintura automotriz México', 'cabinas de pintura profesionales');
+    }
     return [...new Set([
       `${name} ${location}`, `${name} ${country}`,
       ...keys.flatMap(key => [`${productTerms[key][index]} ${location}`, `${productTerms[key][index]} ${country}`]),
+      ...extra,
     ])];
   }
   const keywords = keys.map(key => `${productTerms[key][index]} ${location}`);
   // Keep the exact established CDMX phrases, then add national purchase intent.
   if (keys.length) keywords.push(...keys.slice(0, 3).map(key => `${productTerms[key][index]} ${country}`));
   if (route === '/quienes-somos') keywords.unshift(about[index], 'Etapel SA de CV');
+  if (language === 'es' && route === '/linea-de-producto/pintura-y-aplicacion') {
+    keywords.push('pistolas de pintura automotriz', 'cabinas de pintura automotriz', 'equipos de pintura automotriz');
+  }
+  if (language === 'es' && route === '/linea-de-producto') {
+    keywords.push('pistolas de pintura profesionales', 'venta de pistolas de pintura');
+  }
   return [...new Set(keywords)];
 }
