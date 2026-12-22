@@ -89,3 +89,22 @@ test('only retired general-page SEO defaults are replaced; custom and painting-p
   const preserved = processDocument(html, route, new Map([[stableId(`${route}:meta:title`), 'Pintura automotriz PPG CDMX | Etapel']])).html;
   assert(preserved.includes('<title>Pintura automotriz PPG CDMX | Etapel</title>'));
 });
+
+test('Spanish automotive terms supplement only the selected catalog and equipment pages', () => {
+  const catalog = '/linea-de-producto';
+  const painting = catalog + '/pintura-y-aplicacion';
+  const guns = ['pistolas de pintura automotriz CDMX', 'pistolas de pintura automotriz México', 'pistolas para repintado automotriz'];
+  const booths = ['cabinas de pintura automotriz CDMX', 'cabinas de pintura automotriz México', 'cabinas de pintura profesionales'];
+  assert.deepEqual(seoKeywords(catalog).slice(-2), ['pistolas de pintura profesionales', 'venta de pistolas de pintura']);
+  assert.deepEqual(seoKeywords(painting).slice(-3), ['pistolas de pintura automotriz', 'cabinas de pintura automotriz', 'equipos de pintura automotriz']);
+  assert(seoKeywords(painting).includes('pistolas para pintura automotriz CDMX'));
+  for (const product of localCatalogProducts) {
+    const path = catalog + '/productos/' + product.slug;
+    const expected = ['sata-jet-x', 'satajet-x-5500'].includes(product.slug) ? guns
+      : ['catalogo-cabinas-de-pintura-usi-italia', 'catalogo-cabinas-de-pintura-millibar'].includes(product.slug) ? booths : [];
+    for (const lang of ['es', 'en', 'fr', 'de', 'it', 'pt']) {
+      const added = seoKeywords(path, lang, product).filter(term => guns.includes(term) || booths.includes(term));
+      assert.deepEqual(added, lang === 'es' ? expected : [], path + ' ' + lang);
+    }
+  }
+});
